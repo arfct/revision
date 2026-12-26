@@ -1,4 +1,4 @@
-export const GITHUB_USER_AGENT = "feedback-relay";
+export const GITHUB_USER_AGENT = "revision-relay";
 
 let API = "https://api.github.com";
 let UPLOADS = "https://uploads.github.com";
@@ -56,6 +56,7 @@ export async function login(token: string): Promise<string> {
 
 /** The repo as this token sees it, or null when the token can't see it. */
 export async function repo(token: string, fullName: string): Promise<Repo | null> {
+  if (!fullName) return null;
   const res = await api(token, `/repos/${fullName}`);
   if (res.status === 401) throw new InvalidToken();
   if (res.status === 403 || res.status === 404) return null;

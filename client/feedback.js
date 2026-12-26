@@ -1,11 +1,12 @@
-import { pageTheme } from "./page-theme.js";
+import { pageBackground, pageTheme } from "./page-theme.js";
 // <feedback-widget product="…" relay="https://feedback.example.com">
 //
 // The feedback sheet for web pages. Two ways in:
 //
-// - A site with no bundler loads the copy the relay serves, which has
-//   `modern-screenshot` bundled in and points at that relay by default:
+// - A site with no bundler loads the copy the relay serves, which points at
+//   that relay by default and loads /v1/screenshot.js when it first captures:
 //     <script type="module" src="https://feedback.example.com/v1/feedback.js"></script>
+//   One line without the element, and with a button: embed.js beside this file.
 // - An app with a bundler copies this file in unchanged except for paths and
 //   sends fixes back here. The default capture loads `modern-screenshot` with
 //   a dynamic import, so the app adds that package and the bundler splits it out.
@@ -59,7 +60,12 @@ function scoped(key, origin) {
 }
 const MAX_IMAGE_BYTES = 9.5 * 1024 * 1024;
 const INK = "#ff3b30";
-const NOTE_INK = "#263eb5";
+// The theme: the accent fills comment markers and the sheet's filled buttons, and the on-accent colour is
+// their text and edge. A page sets --revision-accent and --revision-on-accent on the widget or any ancestor.
+// The defaults are Revision lime and ink. Lime alone has a contrast near 1.2 to 1 on white, so every accent
+// fill keeps an on-accent edge.
+const NOTE = "#c6ff00";
+const NOTE_EDGE = "#0b0d12";
 // A press that moves less than this many CSS pixels is a tap, not a drag.
 const TAP_SLOP = 8;
 // Holding Send this long opens its menu instead of sending.
@@ -105,8 +111,8 @@ function absorbSignIn() {
 }
 
 const STYLE = `
-:host { --fb-bg: #fff; --fb-fg: #1d1d1f; --fb-muted: #6e6e73; --fb-line: #d2d2d7; --fb-accent: #1d1d1f; --fb-accent-fg: #fff; --fb-radius: 14px; --fb-note: ${NOTE_INK}; }
-:host([data-feedback-page-theme="light"]) { --fb-bg: #1c1c1e; --fb-fg: #f5f5f7; --fb-muted: #ababaf; --fb-line: #48484b; --fb-accent: #f5f5f7; --fb-accent-fg: #1c1c1e; --fb-stage: #27282b; color-scheme: dark; }
+:host { --fb-bg: #fff; --fb-fg: #1d1d1f; --fb-muted: #6e6e73; --fb-line: #d2d2d7; --fb-radius: 14px; --fb-note: var(--revision-accent, ${NOTE}); --fb-note-edge: var(--revision-on-accent, ${NOTE_EDGE}); }
+:host([data-feedback-page-theme="light"]) { --fb-bg: #1c1c1e; --fb-fg: #f5f5f7; --fb-muted: #ababaf; --fb-line: #48484b; --fb-stage: #27282b; color-scheme: dark; }
 :host([data-feedback-page-theme="dark"]) { --fb-stage: #e9e9ed; color-scheme: light; }
 dialog { box-sizing: border-box; width: min(560px, 100vw - 32px); max-height: calc(100svh - 32px); padding: 0; border: none; border-radius: var(--fb-radius);
   background: var(--fb-bg); color: var(--fb-fg); font: 15px/1.4 system-ui, -apple-system, sans-serif; overflow: hidden; }
@@ -124,7 +130,7 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 h2 { margin: 0; font-size: 17px; font-weight: 600; }
 button { box-sizing: border-box; min-height: 44px; font: inherit; color: inherit; background: none; border: 1px solid var(--fb-line); border-radius: 8px; padding: 6px 12px; cursor: pointer; touch-action: manipulation; }
 button:focus-visible, textarea:focus-visible, canvas:focus-visible { outline: 2px solid var(--fb-fg); outline-offset: 2px; }
-button[aria-pressed="true"], button[aria-expanded="true"] { background: var(--fb-fg); color: var(--fb-bg); border-color: var(--fb-fg); }
+button[aria-pressed="true"], button[aria-expanded="true"] { background: var(--fb-note); color: var(--fb-note-edge); border-color: var(--fb-note-edge); }
 button:disabled { opacity: 0.4; cursor: default; }
 .close { min-width: 44px; padding: 0; border: none; font-size: 22px; line-height: 1; }
 .stage { position: relative; border: 1px solid var(--fb-line); border-radius: 8px; overflow: hidden; background: var(--fb-line); }
@@ -137,28 +143,30 @@ button:disabled { opacity: 0.4; cursor: default; }
 textarea { box-sizing: border-box; width: 100%; height: 88px; resize: none; font: inherit; color: inherit; background: transparent;
   border: 1px solid var(--fb-line); border-radius: 8px; padding: 8px 10px; }
 .composer { display: grid; gap: 8px; }
-.note-editor { display: grid; gap: 8px; padding: 10px; border: 2px solid var(--fb-note); border-radius: 10px; }
+.note-editor { display: grid; gap: 8px; padding: 10px; margin: 5px; border: 1.5px solid var(--fb-note-edge); border-radius: 6px; box-shadow: 0 0 0 3px var(--fb-note), 0 0 0 4.5px var(--fb-note-edge); }
 .note-editor label { font-weight: 600; }
 .note-editor textarea { height: 72px; }
 .editor-actions { display: flex; gap: 8px; }
 .note-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .note-list li { display: flex; align-items: center; gap: 8px; }
 .note-list li.active { font-weight: 600; }
-.num { flex: none; display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; background: var(--fb-note); color: #fff; font-weight: 700; font-size: 13px; }
-.num.area { border-radius: 6px; }
+.num { flex: none; display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; box-sizing: border-box; border: 1.5px solid var(--fb-note-edge); background: var(--fb-note); color: var(--fb-note-edge); font-weight: 700; font-size: 13px; }
+.num.area { border-radius: 3px; }
 .note-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note-list button { font-size: 13px; }
 .marks { position: absolute; inset: 0; pointer-events: none; }
-.region { position: absolute; box-sizing: border-box; border: 2px solid var(--fb-note); border-radius: 4px; background: rgb(38 62 181 / 0.12); box-shadow: 0 0 0 1px #fff, inset 0 0 0 1px #fff; }
-.region.active { background: rgb(38 62 181 / 0.22); }
+/* Ink, lime, ink: the lime line keeps an ink edge on both sides, so it reads on any screenshot. */
+.region { position: absolute; box-sizing: border-box; border: 3px solid var(--fb-note); background: color-mix(in srgb, var(--fb-note) 10%, transparent); box-shadow: 0 0 0 1.5px var(--fb-note-edge), inset 0 0 0 1.5px var(--fb-note-edge); }
+.region.active { background: color-mix(in srgb, var(--fb-note) 22%, transparent); }
 /* A 44px target around a 28px dot; a region's badge sits on its top-left corner. */
 .mark { position: absolute; width: 44px; min-height: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; pointer-events: auto; background: none; }
-.mark span { box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid #fff; border-radius: 50%; background: var(--fb-note); color: #fff; font: 700 14px/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); }
-.mark.area span { border-radius: 7px; }
-.mark.active span { box-shadow: 0 0 0 3px #ffd60a, 0 1px 4px rgb(0 0 0 / 0.4); }
+.mark span { box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--fb-note-edge); border-radius: 50%; background: var(--fb-note); color: var(--fb-note-edge); font: 700 14px/1 system-ui, sans-serif; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7), 0 1px 4px rgb(0 0 0 / 0.4); }
+.mark.area span { border-radius: 3px; }
+/* The comment being edited: a second lime band and ink edge round the marker. */
+.mark.active span { box-shadow: 0 0 0 3px var(--fb-note), 0 0 0 5px var(--fb-note-edge), 0 1px 4px 5px rgb(0 0 0 / 0.4); }
 .sender { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--fb-muted); font-size: 13px; }
 .sender button { font-size: 13px; }
-.primary { background: var(--fb-accent); color: var(--fb-accent-fg); border-color: var(--fb-accent); padding: 10px; font-weight: 600; }
+.primary { background: var(--fb-note); color: var(--fb-note-edge); border-color: var(--fb-note-edge); padding: 10px; font-weight: 600; }
 /* Long-pressing Send opens its menu above the button. */
 .send { position: relative; display: grid; }
 .send .primary { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
@@ -287,6 +295,10 @@ class FeedbackWidget extends HTMLElement {
   #opening = false;
   /** The login "Send and assign" assigns to, from the relay's settings. @type {string | null} */
   #assignee = null;
+  /** The product the relay named for this origin, for a widget with no product attribute. */
+  #knownProduct = "";
+  /** False when the product's settings leave the sign-in row out. */
+  #offersSignIn = true;
   /** Whether the signed-in sender can push to the product's repo, from whoami. */
   #canWrite = false;
   /** @type {ReturnType<typeof setTimeout> | null} */
@@ -308,8 +320,15 @@ class FeedbackWidget extends HTMLElement {
 
   connectedCallback() {
     if (this.#shadow.childElementCount) return;
-    this.#shadow.innerHTML = `<style>${STYLE}</style>${TEMPLATE}`;
+    // A constructed stylesheet works under a Content-Security-Policy that refuses inline styles.
+    const style = new CSSStyleSheet();
+    style.replaceSync(STYLE);
+    this.#shadow.adoptedStyleSheets = [style];
+    this.#shadow.innerHTML = TEMPLATE;
     this.#bind();
+    // Outside the shadow root a key's target is this element, not the text field, so a page's
+    // single-key shortcuts would fire while someone types here.
+    for (const type of ["keydown", "keypress", "keyup"]) this.addEventListener(type, (e) => e.stopPropagation());
     window.addEventListener("storage", this.#onStorage);
     if (!this.#local && session.get(this.#draftKey) !== null) this.open();
   }
@@ -327,6 +346,9 @@ class FeedbackWidget extends HTMLElement {
       return ["http:", "https:"].includes(url.protocol) ? url.origin : "";
     } catch { return ""; }
   }
+
+  /** The product attribute, or the one the relay knows this page's origin by. */
+  get #product() { return this.getAttribute("product") || this.#knownProduct; }
 
   get #tokenKey() { return scoped(TOKEN_KEY, this.#relay); }
   get #loginKey() { return scoped(LOGIN_KEY, this.#relay); }
@@ -400,11 +422,13 @@ class FeedbackWidget extends HTMLElement {
     this.#defaultMode = "pins";
     this.#assignee = null;
     if (this.#local || !this.#relay) return;
-    const query = new URLSearchParams({ product: this.getAttribute("product") || "" });
+    const query = new URLSearchParams(this.#product ? { product: this.#product } : {});
     try {
       const res = await fetch(this.#relay + "/v1/settings?" + query, { cache: "no-store", signal: AbortSignal.timeout(4000) });
       if (res.ok) {
         const settings = await res.json();
+        if (typeof settings.product === "string") this.#knownProduct = settings.product;
+        this.#offersSignIn = settings.signIn !== false;
         this.#defaultMode = settings.reviewMode === "markup" ? "markup" : "pins";
         this.#assignee = typeof settings.assignee === "string" && settings.assignee ? settings.assignee : null;
       }
@@ -424,11 +448,12 @@ class FeedbackWidget extends HTMLElement {
     // content lands where the tester saw it, and fixed elements (a rail, a
     // header) stay at their viewport positions instead of the page's top.
     return domToBlob(document.documentElement, {
+      backgroundColor: pageBackground(),
       scale: Math.min(window.devicePixelRatio || 1, 2),
       width: window.innerWidth,
       height: window.innerHeight,
       style: { marginTop: `-${window.scrollY}px`, marginLeft: `-${window.scrollX}px` },
-      filter: (node) => node !== this,
+      filter: (node) => node !== this && !(node instanceof Element && node.hasAttribute("data-revision-ignore")),
     });
   }
 
@@ -511,7 +536,7 @@ class FeedbackWidget extends HTMLElement {
       if (action === "remove-note") this.#removeEditing();
       if (action === "undo") this.#undo();
       if (action === "sign-in") this.#signIn();
-      if (action === "sign-out") this.#signOut();
+      if (action === "sign-out") this.#endSignIn();
       if (action === "send" || action === "send-assign") {
         this.#closeMenu();
         this.#send(action === "send-assign");
@@ -931,15 +956,28 @@ class FeedbackWidget extends HTMLElement {
     // Comments are review data, drawn over the canvas as elements. Only drawings and redactions belong in the saved pixels.
     if (ctx.canvas !== this.#$("canvas")) return;
     const scale = this.#scale();
+    // The canvas can't read a custom property, so the theme's two colours are resolved from the host.
+    const theme = getComputedStyle(this);
+    const accent = theme.getPropertyValue("--fb-note").trim() || NOTE;
+    const onAccent = theme.getPropertyValue("--fb-note-edge").trim() || NOTE_EDGE;
     const region = this.#press?.region;
     if (region) {
       ctx.save();
       ctx.setLineDash([6 * scale, 4 * scale]);
-      ctx.lineWidth = 2 * scale;
-      ctx.strokeStyle = NOTE_INK;
-      ctx.fillStyle = "rgb(38 62 181 / 0.15)";
+      ctx.fillStyle = accent;
       const rect = /** @type {const} */ ([region.x * image.width, region.y * image.height, (region.w ?? 0) * image.width, (region.h ?? 0) * image.height]);
+      ctx.globalAlpha = 0.15;
       ctx.fillRect(...rect);
+      ctx.globalAlpha = 1;
+      // A solid on-accent line with the dashed accent line on top.
+      ctx.lineWidth = 4 * scale;
+      ctx.strokeStyle = onAccent;
+      ctx.save();
+      ctx.setLineDash([]);
+      ctx.strokeRect(...rect);
+      ctx.restore();
+      ctx.lineWidth = 2 * scale;
+      ctx.strokeStyle = accent;
       ctx.strokeRect(...rect);
       ctx.restore();
     }
@@ -948,19 +986,25 @@ class FeedbackWidget extends HTMLElement {
       const y = this.#cursor.y * image.height;
       ctx.save();
       ctx.lineWidth = 2 * scale;
-      ctx.strokeStyle = "#fff";
-      ctx.fillStyle = "rgb(38 62 181 / 0.35)";
+      ctx.strokeStyle = onAccent;
+      ctx.fillStyle = accent;
       ctx.beginPath();
       ctx.arc(x, y, 14 * scale, 0, 2 * Math.PI);
+      ctx.globalAlpha = 0.45;
       ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.stroke();
-      ctx.strokeStyle = NOTE_INK;
-      ctx.beginPath();
-      ctx.moveTo(x - 20 * scale, y);
-      ctx.lineTo(x + 20 * scale, y);
-      ctx.moveTo(x, y - 20 * scale);
-      ctx.lineTo(x, y + 20 * scale);
-      ctx.stroke();
+      // The crosshair: on-accent under accent.
+      for (const [width, colour] of /** @type {const} */ ([[4, onAccent], [2, accent]])) {
+        ctx.lineWidth = width * scale;
+        ctx.strokeStyle = colour;
+        ctx.beginPath();
+        ctx.moveTo(x - 20 * scale, y);
+        ctx.lineTo(x + 20 * scale, y);
+        ctx.moveTo(x, y - 20 * scale);
+        ctx.lineTo(x, y + 20 * scale);
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
@@ -1014,7 +1058,7 @@ class FeedbackWidget extends HTMLElement {
     this.#status("Sending…");
     try {
       const form = new FormData();
-      form.set("product", this.getAttribute("product") || "");
+      form.set("product", this.#product);
       form.set("message", message);
       form.set("meta", JSON.stringify(this.#defaultMeta()));
       if (assign) form.set("assign", "1");
@@ -1054,15 +1098,15 @@ class FeedbackWidget extends HTMLElement {
     }
   }
 
-  /** @param {{ issue?: string, number: number, title?: string, as: string, review?: string, screenshot?: string, assignee?: string, assigned?: boolean }} result */
-  #showDone({ issue, number, title, as, review, screenshot, assignee, assigned }) {
+  /** @param {{ issue?: string, number: number, title?: string, as: string, adapter?: string, review?: string, screenshot?: string, assignee?: string, assigned?: boolean }} result */
+  #showDone({ issue, number, title, as, adapter, review, screenshot, assignee, assigned }) {
     this.#$("dialog").classList.remove("surface", "editing");
     this.#$("dialog").setAttribute("aria-label", as === "inbox" ? INBOX_COPY.label : "Review saved");
     this.#$(".compose").hidden = true;
     this.#$(".done").hidden = false;
     if (as === "inbox") {
       // Kept by the relay until the team triages it: no issue exists yet, so there is nothing to link.
-      this.#$(".done-text").textContent = "Sent. " + INBOX_COPY.sent(number, Boolean(storage.get(this.#tokenKey)));
+      this.#$(".done-text").textContent = "Sent. " + INBOX_COPY.sent(number, !adapter && Boolean(storage.get(this.#tokenKey)));
       this.#$(".review-link").hidden = true;
       this.#$(".issue-link").hidden = true;
       this.#$(".done .close").focus();
@@ -1103,7 +1147,7 @@ class FeedbackWidget extends HTMLElement {
 
   #renderSender() {
     const row = this.#$(".sender");
-    row.hidden = this.#local || !this.#relay;
+    row.hidden = this.#local || !this.#relay || (!this.#offersSignIn && !storage.get(this.#tokenKey));
     if (row.hidden) return;
     const login = storage.get(this.#loginKey);
     if (storage.get(this.#tokenKey)) {
@@ -1122,7 +1166,7 @@ class FeedbackWidget extends HTMLElement {
     const relay = this.#relay;
     const token = storage.get(this.#tokenKey);
     if (!token) return;
-    const product = encodeURIComponent(this.getAttribute("product") || "");
+    const product = encodeURIComponent(this.#product);
     const res = await fetch(`${relay}/v1/whoami?product=${product}`, { headers: { Authorization: `token ${token}` } }).catch(() => null);
     if (!res || this.#relay !== relay || token !== storage.get(this.#tokenKey)) return;
     if (res.status === 401) {
@@ -1136,10 +1180,17 @@ class FeedbackWidget extends HTMLElement {
     this.#renderSender();
   }
 
+  /** Opens GitHub sign-in, for a developer menu in a product whose settings leave it out of the sheet. */
+  async signIn() {
+    if (this.#local || !this.#relay) return;
+    if (!this.#product) await this.#loadSettings();
+    this.#signIn();
+  }
+
   #signIn() {
     const back = location.origin + location.pathname + location.search;
     session.set(SIGNIN_RELAY, this.#relay);
-    const url = `${this.#relay}/v1/auth/start?product=${encodeURIComponent(this.getAttribute("product") || "")}&return=${encodeURIComponent(back)}`;
+    const url = `${this.#relay}/v1/auth/start?product=${encodeURIComponent(this.#product)}&return=${encodeURIComponent(back)}`;
     const popup = window.open(url, POPUP_PREFIX + crypto.getRandomValues(new Uint32Array(2)).join("-"), "popup,width=520,height=720");
     if (popup) {
       // A fresh popup inherits this tab's sessionStorage at open time.
@@ -1155,6 +1206,13 @@ class FeedbackWidget extends HTMLElement {
     // Text-only drafts can resume after signing in in this tab.
     session.set(this.#draftKey, this.#$("#fb-message").value);
     location.assign(url);
+  }
+
+  /** The sender's own sign-out ends the sign-in for every product that shares it. */
+  #endSignIn() {
+    const token = storage.get(this.#tokenKey);
+    if (token) fetch(`${this.#relay}/v1/auth/signout`, { method: "POST", headers: { Authorization: "token " + token }, keepalive: true }).catch(() => {});
+    this.#signOut();
   }
 
   #signOut() {

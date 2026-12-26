@@ -377,17 +377,17 @@ const PLATFORMS = [
 function snippetFor(platform, product, key) {
   const swift = (extra) => ({
     label: "Package.swift, then the app's entry point",
-    note: `FeedbackKit is a Swift package in the relay's repo. ${extra} The key line is for version 2 of the kit, which is not released. Today the kit sends without a key.`,
+    note: `Revision is a Swift package in the relay's repo. ${extra} The key line is for version 2 of the kit, which is not released. Today the kit sends without a key.`,
     code: `// Package.swift
-.package(url: "https://github.com/arfct/feedback", branch: "main"),
+.package(url: "https://github.com/arfct/revision", branch: "main"),
 // in the target:
-.product(name: "FeedbackKit", package: "feedback"),
+.product(name: "Revision", package: "revision"),
 
 // At launch:
-import FeedbackKit
+import Revision
 
-Feedback.configure(product: "${product}"${RELAY === "https://feedback.artifact.com" ? "" : `, relay: URL(string: "${RELAY}")!`})
-// Version 2 of the kit: Feedback.configure(product: "${product}", key: "${key}")
+Revision.configure(product: "${product}", relay: URL(string: "${RELAY}")!)
+// Version 2 of the kit: Revision.configure(product: "${product}", key: "${key}")
 
 // In Settings:
 Section { FeedbackButton() }`,
@@ -399,20 +399,24 @@ Section { FeedbackButton() }`,
       code: `<script type="module" src="${RELAY}/v1/feedback.js"></script>\n<feedback-widget product="${product}"></feedback-widget>`,
     };
     case "ios": return swift("On iOS the sheet opens after a screenshot. It needs no permissions and no Info.plist keys.");
-    case "macos": return swift("On macOS nothing opens the sheet by itself: call Feedback.present() from a menu item, or add the FeedbackButton row.");
+    case "macos": return swift("On macOS nothing opens the sheet by itself: call Revision.present() from a menu item, or add the FeedbackButton row.");
     case "android": return {
-      label: "app/build.gradle.kts, then the Application class",
+      label: "Gradle, then the Application class",
       note: "The library adds INTERNET and DETECT_SCREEN_CAPTURE, both granted at install. The key line is for version 2 of the kit, which is not released. Today the kit sends without a key.",
-      code: `// app/build.gradle.kts
+      code: `// settings.gradle.kts, with a checkout of the relay's repo beside the app:
+includeBuild("../revision/android")
+
+// app/build.gradle.kts
 dependencies {
-    implementation("com.artifact.feedbackkit:feedbackkit")
+    implementation("com.artifact.revision:revision")
 }
 
 // Application.onCreate:
-import com.artifact.feedbackkit.Feedback
+import com.artifact.revision.FeedbackButton
+import com.artifact.revision.Revision
 
-Feedback.configure(this, product = "${product}"${RELAY === "https://feedback.artifact.com" ? "" : `, relay = "${RELAY}"`})
-// Version 2 of the kit: Feedback.configure(this, product = "${product}", key = "${key}")
+Revision.configure(this, product = "${product}", relay = "${RELAY}")
+// Version 2 of the kit: Revision.configure(this, product = "${product}", key = "${key}")
 
 // In Settings, in Compose:
 FeedbackButton()`,
@@ -431,7 +435,7 @@ FeedbackButton()`,
       code: `1. Install the app (no build yet, see /download).
 2. Choose Sign in from its menu bar item.
 3. Add the app's bundle id to "${product}" on the relay, under surfaces.bundleIds.
-4. Press Control-Option-Command-F, choose a window, pin a comment and send.`,
+4. Press Command-Shift-2, choose a window, pin a comment and send.`,
     };
     case "android-capture": return {
       label: "Steps",
@@ -443,7 +447,7 @@ FeedbackButton()`,
     };
     default: return {
       label: "curl",
-      note: "POST /v2/reports is not deployed. The id is a UUID you generate. Sending it again with the same content returns the first receipt.",
+      note: "The id is a UUID you generate. Sending it again with the same content returns the first receipt.",
       code: `curl ${RELAY}/v2/reports \\
   -H "X-Feedback-Key: ${key}" \\
   -H "Content-Type: application/json" \\
@@ -573,7 +577,7 @@ function setup() {
     const origin = $("new-origin").value.trim();
     const text = `"${id}": {\n  "repo": "${repo}",\n  "origins": [${origin ? `"${origin}"` : ""}],\n  "destinations": [{ "adapter": "github" }]\n}`;
     $("stanza").textContent = text;
-    const issue = new URL("https://github.com/arfct/feedback/issues/new");
+    const issue = new URL("https://github.com/arfct/revision/issues/new");
     issue.searchParams.set("title", `Add product ${id}`);
     issue.searchParams.set("body", `Add this product to \`vars.PRODUCTS\` in \`wrangler.jsonc\`.\n\n\`\`\`jsonc\n${text}\n\`\`\`\n\nThe relay's filing token needs Issues read and write on \`${repo}\`.\n`);
     $("open-issue").href = issue.href;

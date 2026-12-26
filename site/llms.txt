@@ -2,16 +2,16 @@
 
 > Revision is a way to mark what should change on a running build of a web, iOS, macOS or Android app. A person pins numbered comments to a screenshot and sends. A relay on Cloudflare Workers files a GitHub issue with the picture, the comments, the route, the build and the device. Version 2, in development, stores every revision and serves it to coding agents as Markdown and over MCP.
 
-Names: Revision was first named Feedback. The repo, the relay's address, the packages and the API keep that name. In prose a revision is a `report`, a draft is an `iteration`, a change is a `fix`, the iterator is an `agent`, the author is the `reporter`, and keep and revise again are the verdicts `works` and `broken`.
+Names: Revision was first named Feedback. The relay's address, the web element and the API keep that name. In prose a revision is a `report`, a draft is an `iteration`, a change is a `fix`, the iterator is an `agent`, the author is the `reporter`, and keep and revise again are the verdicts `works` and `broken`.
 
-Status on December 20, 2026: version 1 (`/v1/*`) is deployed. Everything under `/v2/*` and `/mcp` is specified and in development. The source and the plan are at https://github.com/arfct/feedback.
+Status on December 20, 2026: version 1 (`/v1/*`) is deployed. Everything under `/v2/*` and `/mcp` is specified and in development. The source and the plan are at https://github.com/arfct/revision.
 
 ## Docs
 
 - [Relay reference](https://feedback.artifact.com/docs): words and identifiers, the version 2 envelope, endpoints, credentials, destination adapters, status model, limits, and the version 1 endpoints.
 - [Envelope schema](https://feedback.artifact.com/v2/schema/report.json): JSON Schema for `feedback.report/2`. In development. The same file is in the repo at `schema/report.v2.schema.json`.
-- [Readme](https://github.com/arfct/feedback#readme): the full version 1 reference, the web widget, the inbox and the workspace.
-- [Self-hosting](https://github.com/arfct/feedback/blob/main/deploy/README.md): deploy the relay on your own Cloudflare account and domain.
+- [Readme](https://github.com/arfct/revision#readme): the full version 1 reference, the web widget, the inbox and the workspace.
+- [Self-hosting](https://github.com/arfct/revision/blob/main/deploy/README.md): deploy the relay on your own Cloudflare account and domain.
 
 ## Agents
 

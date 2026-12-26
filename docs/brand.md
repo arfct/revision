@@ -2,7 +2,7 @@
 
 The spec the site in `site/` follows. Copied from `docs/research/2026-12-19-brand.md` on branch `brand-exploration` (sections "Round two: Revision" and "Chosen treatment, revised: Toolpath in lime"), so that this branch stands alone. The moodboards, the generator and the recordings named below live on that branch under `brand/`.
 
-Revision is the name of the presentation. The code keeps its names: the repo is `arfct/feedback`, the packages are FeedbackKit and `com.artifact.feedback`, the element is `<feedback-widget>`, and the API says `reports`. `site/docs.html` has the list of where a word and an identifier differ.
+Revision is the name of the presentation. The repo is `arfct/revision` and the packages are Revision and `com.artifact.revision`. The rest of the code keeps its names: the element is `<feedback-widget>`, and the API says `reports`. `site/docs.html` has the list of where a word and an identifier differ.
 
 ### Decision
 

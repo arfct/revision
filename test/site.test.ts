@@ -34,7 +34,7 @@ describe("the static site", () => {
   });
 
   it("answers an API miss as JSON, never as a page", async () => {
-    for (const [method, path] of [["GET", "/v1/nope"], ["GET", "/v2/schema/report.json"], ["POST", "/mcp"], ["POST", "/setup"], ["GET", "/auth/nope"]]) {
+    for (const [method, path] of [["GET", "/v1/nope"], ["GET", "/v2/nope"], ["POST", "/mcp"], ["POST", "/setup"], ["GET", "/auth/nope"]]) {
       const res = await SELF.fetch(RELAY + path, { method, headers: html });
       expect(res.status, path).toBe(404);
       expect(await res.json(), path).toMatchObject({ error: "not_found" });

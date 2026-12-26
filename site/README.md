@@ -64,7 +64,7 @@ Add `?mock=1` to `/setup` or `/r/<id>`. Every relay call is then answered from a
 `mock/`. Those files were written by hand from the plan. See `mock/README.md`.
 
 Without `?mock=1`, step 1 of setup works against version 1 of the relay. Steps 2 to 4 and
-the status page call `/v2/*`, which the `submission-api-v2` and `agent-mcp` branches add.
+the status page call `/v2/*`, of which `main` has the reports, keys, products and schema routes. `agent-mcp` has the rest.
 
 ## Checks
 

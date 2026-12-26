@@ -41,7 +41,7 @@
 <div class="wrap doc">
 
 <h2 id="words">Words and identifiers</h2>
-<p>Revision is the name of the product. The code keeps its first name, Feedback, and nothing in it was renamed. Prose on this site uses the words on the left. Requests, fields and packages use the identifiers on the right.</p>
+<p>Revision is the name of the product. The repo and the kits use that name. The API, the web element and the relay's address keep the first name, Feedback. Prose on this site uses the words on the left. Requests, fields and packages use the identifiers on the right.</p>
 <dl class="defs">
 <div><dt>Revision</dt><dd>One marked moment with its comment. In the API it is a report: <code>/v1/reports</code>, <code>/v2/reports</code>, <code>feedback.report/2</code>.</dd></div>
 <div><dt>Draft</dt><dd>A named build. In the API it is an iteration: <code>/v2/iterations</code>, <code>fixedIn</code>.</dd></div>
@@ -49,7 +49,7 @@
 <div><dt>Iterator</dt><dd>A coding agent that ships the next draft. In the API it is an agent: <code>actorKind: "agent"</code>, <code>POST /mcp</code>.</dd></div>
 <div><dt>Author</dt><dd>The person who made the revision. In the API they are the reporter.</dd></div>
 <div><dt>Keep, revise again</dt><dd>The author's two answers. In the API they are the verdicts <code>works</code> and <code>broken</code>.</dd></div>
-<div><dt>The kits and the widget</dt><dd><code>FeedbackKit</code>, <code>Feedback.configure</code>, <code>&lt;feedback-widget&gt;</code>, <code>X-Feedback-Key</code>, keys that start with <code>fbk_</code>.</dd></div>
+<div><dt>The kits and the widget</dt><dd><code>Revision</code>, <code>Revision.configure</code>, <code>&lt;feedback-widget&gt;</code>, <code>X-Feedback-Key</code>, keys that start with <code>fbk_</code>.</dd></div>
 </dl>
 
 <h2 id="envelope">Envelope <span class="chip chip--dev">In development</span></h2>
@@ -132,14 +132,14 @@
 
 <h2 id="v1">Version 1 <span class="chip chip--live">Available</span></h2>
 <div class="table-scroll"><table class="table stack"><thead><tr><th>Request</th><th>Does</th></tr></thead><tbody><tr><td><code>POST /v1/reports</code></td><td>Files an issue. Multipart <code>product</code>, <code>message</code>, optional <code>image</code> repeated once per screenshot, JSON <code>meta</code>.</td></tr><tr><td><code>GET /v1/feedback.js</code></td><td>The bundled web component.</td></tr><tr><td><code>GET /v1/settings?product=</code></td><td>The product's sheet settings.</td></tr><tr><td><code>POST /v1/auth/device</code>, <code>POST /v1/auth/device/poll</code></td><td>GitHub device sign-in for native clients.</td></tr><tr><td><code>GET /v1/auth/start?product=&amp;return=</code></td><td>GitHub web sign-in. Returns to one of the product's origins with the token in the fragment.</td></tr><tr><td><code>GET /v1/whoami?product=</code></td><td>The token's login and whether it can push to the product's repo.</td></tr><tr><td><code>GET /v1/health</code></td><td>Deployment health and version.</td></tr></tbody></table></div>
-<p>The full version 1 reference, with the inbox and the workspace, is the <a href="https://github.com/arfct/feedback#readme">readme</a>.</p>
+<p>The full version 1 reference, with the inbox and the workspace, is the <a href="https://github.com/arfct/revision#readme">readme</a>.</p>
 </div>
 </main>
 <footer class="footer"><div class="wrap">
 <a href="/privacy">Privacy</a>
 <a href="/support">Support</a>
 <a href="/llms.txt">llms.txt</a>
-<a href="https://github.com/arfct/feedback">GitHub</a>
+<a href="https://github.com/arfct/revision">GitHub</a>
 <span class="end">Revision is made by Artifact. Design is never done.</span>
 </div></footer>
 </body>

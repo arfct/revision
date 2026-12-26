@@ -53,9 +53,14 @@
         "repo": "arfct/wildcard",
         "origins": ["https://wildcard.fyi", "http://localhost:*", "http://127.0.0.1:*"]
       },
-      // exo*space, the game client at exospace.fyi (arfct/exo-space, game/client/feedback.js).
+      // Hypercube, the game client at hypercube.fyi (arfct/hypercube, game/client/feedback.js).
+      "hypercube": {
+        "repo": "arfct/hypercube",
+        "origins": ["https://hypercube.fyi", "https://www.hypercube.fyi", "http://localhost:*", "http://127.0.0.1:*"]
+      },
+      // Hypercube's id and domain before the rename; remove once hypercube.fyi is live.
       "exo-space": {
-        "repo": "arfct/exo-space",
+        "repo": "arfct/hypercube",
         "origins": ["https://exospace.fyi", "https://www.exospace.fyi", "http://localhost:*", "http://127.0.0.1:*"]
       },
       // Visor for iPhone sends no Origin. arfct/visor is public and a picture of the

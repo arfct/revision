@@ -81,6 +81,7 @@ targets:
       - Tests
       - Sources/LocalRelay.swift
       - Sources/Handoffs.swift
+      - Sources/HotkeyYield.swift
       - Sources/Outbox.swift
       - Sources/ReportSender.swift
       - Sources/CapturedApp.swift

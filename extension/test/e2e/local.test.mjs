@@ -5,7 +5,7 @@ import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ARTIFACTS, LOCAL_PORT, OVERLAY, PAGES, RELAY, inOverlay, setUp } from "./harness.mjs";
+import { ARTIFACTS, LOCAL_PORT, OVERLAY, PAGES, RECORDED, RELAY, inOverlay, setUp } from "./harness.mjs";
 import { candidate, project } from "../stub-local.mjs";
 import { STUB_TOKEN, validator } from "../stub-relay.mjs";
 
@@ -291,5 +291,54 @@ test("a click answers the Mac app's context request and opens no overlay", async
   // The next click opens the overlay as usual.
   await env.invoke(page);
   await inOverlay(page, "canvas").waitFor();
+  await page.close();
+});
+
+test("the Mac app is told which keys open the extension", async () => {
+  await settings(alone);
+  const mac = await env.worker.evaluate(async () => (await chrome.runtime.getPlatformInfo()).os === "mac");
+  const page = await env.context.newPage();
+  await page.goto(`${PAGES}/form.html`);
+  await page.bringToFront();
+  const { shortcut, focused } = await env.worker.evaluate(async () => {
+    const focused = (await chrome.windows.getLastFocused()).focused;
+    /** @type {any} */ (chrome.windows.onFocusChanged).dispatch(1);
+    return { focused, shortcut: (await chrome.commands.getAll()).find((c) => c.name === "send-feedback")?.shortcut };
+  });
+  if (mac) {
+    assert.equal(shortcut, "⇧⌘2");
+    for (let i = 0; i < 50 && !env.local.handoffs.length; i++) await page.waitForTimeout(50);
+    const { keys, sender } = env.local.handoffs[0];
+    assert.equal(keys, focused ? "⇧⌘2" : "");
+    assert.match(sender, /^[0-9a-f]{16}$/);
+  }
+  await page.close();
+});
+
+test("the shortcut opens the page's own Revision, and the extension on a page without it", async () => {
+  await settings(alone);
+  const page = await env.context.newPage();
+  await page.goto(`${RECORDED}/form.html`);
+  await page.bringToFront();
+  const press = () => env.worker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    /** @type {any} */ (chrome.commands.onCommand).dispatch("send-feedback", tab);
+  });
+  // A click gives the extension the screenshot permission that a real key press would.
+  await env.invoke(page);
+  await inOverlay(page, "canvas").waitFor();
+  await env.invoke(page);
+  await inOverlay(page, "canvas").waitFor({ state: "hidden" });
+  await page.waitForTimeout(600); // Chrome allows 2 captures per second.
+  await press();
+  await inOverlay(page, "canvas").waitFor();
+  await press();
+  await inOverlay(page, "canvas").waitFor({ state: "hidden" });
+
+  await page.evaluate(() => { /** @type {any} */ (window).Revision = { open() { document.title = "own sheet"; } }; });
+  await press();
+  await page.waitForFunction(() => document.title === "own sheet");
+  await page.waitForTimeout(300);
+  assert.ok(await inOverlay(page, "canvas").isHidden());
   await page.close();
 });

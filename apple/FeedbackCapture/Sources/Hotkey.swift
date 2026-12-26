@@ -7,6 +7,9 @@ import Carbon.HIToolbox
 final class Hotkey {
     private var ref: EventHotKeyRef?
     private var handler: EventHandlerRef?
+    private var shortcut: Shortcut?
+    /// Off while an app with its own Revision is in front, so the keys reach that app.
+    private(set) var isPaused = false
     private let action: @MainActor () -> Void
     private static let signature: OSType = 0x4642_4b43 // "FBKC"
 
@@ -18,6 +21,8 @@ final class Hotkey {
     @discardableResult
     func register(_ shortcut: Shortcut) -> Bool {
         unregister()
+        self.shortcut = shortcut
+        if isPaused { return true }
         if handler == nil {
             var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
             let context = Unmanaged.passUnretained(self).toOpaque()
@@ -37,6 +42,18 @@ final class Hotkey {
         }
         log.info("hotkey \(shortcut.display, privacy: .public) registered")
         return true
+    }
+
+    /// Gives the shortcut up, or takes it back.
+    func pause(_ paused: Bool) {
+        guard paused != isPaused else { return }
+        isPaused = paused
+        if paused {
+            unregister()
+            log.info("hotkey paused")
+        } else if let shortcut {
+            register(shortcut)
+        }
     }
 
     func unregister() {

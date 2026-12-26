@@ -8,11 +8,11 @@
   "permissions": ["activeTab", "scripting", "storage", "contextMenus", "alarms"],
   "optional_host_permissions": ["http://127.0.0.1/*", "<all_urls>"],
   "background": { "service_worker": "src/background.js", "type": "module" },
-  "action": { "default_title": "Send feedback on this page (Alt+Shift+F)" },
+  "action": { "default_title": "Send feedback on this page" },
   "options_ui": { "page": "src/options.html", "open_in_tab": true },
   "commands": {
     "send-feedback": {
-      "suggested_key": { "default": "Alt+Shift+F" },
+      "suggested_key": { "default": "Alt+Shift+F", "mac": "Command+Shift+2" },
       "description": "Send feedback on this page"
     }
   },

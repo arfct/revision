@@ -365,6 +365,19 @@ test("handoffs go from one client to the other", async (t) => {
   assert.deepEqual((await ask("GET", "?kind=context")).body.handoffs, []);
 });
 
+test("the Mac app hears the newest shortcut from each copy of the extension, once", async (t) => {
+  const r = await start(t);
+  const ask = (method, route, body) => r.ask(method, `/local/v1/handoffs${route}`, { as: "c", body });
+  const say = (keys, sender) => ask("POST", "", { kind: "shortcut", keys, sender });
+  assert.equal((await ask("POST", "", { kind: "shortcut", keys: "⇧⌘2" })).status, 400);
+  assert.equal((await say(2, "a")).status, 400);
+  for (const [keys, sender] of [["", "a"], ["⇧⌘2", "a"], ["", "b"]]) assert.equal((await say(keys, sender)).status, 201);
+  const next = async () => (await ask("GET", "/wait?kind=shortcut&wait=0")).body.handoff;
+  const heard = [await next(), await next()].map((h) => [h.keys, h.sender]);
+  assert.deepEqual(heard, [["⇧⌘2", "a"], ["", "b"]]);
+  assert.equal(await next(), null);
+});
+
 test("refuses a folder others can write to, and a taken port", async (t) => {
   const r = await start(t);
   await assert.rejects(start(t, { port: r.server.port }), { code: "EADDRINUSE" });

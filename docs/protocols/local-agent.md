@@ -67,13 +67,13 @@ GET /.well-known/revision-local?nonce=<32 hex>&token=<token id>
   "instance": "b3f1c2d4-0a6e-4c1b-9f57-2d8e4a6b1c90",
   "relay": { "name": "revision-local", "version": "0.1.0" },
   "api": ["v2"],
-  "capabilities": ["reports", "agents", "detect", "handoff", "mcp"],
+  "capabilities": ["reports", "agents", "detect", "handoff", "shortcut", "mcp"],
   "proof": "0be33d9dbd4a024b7285938ffc6ccff39aeb6da41601717f505025ac22430327"
 }
 ```
 
 - `instance` is a UUID made once per `~/.revision` and kept.
-- `capabilities` names what this relay serves. `reports` and `agents` are required. `detect`, `handoff` and `mcp` are optional, and a client must check before using them.
+- `capabilities` names what this relay serves. `reports` and `agents` are required. `detect`, `handoff`, `shortcut` and `mcp` are optional, and a client must check before using them.
 - `nonce` and `token` are optional. Without them there is no `proof`.
 
 ### The proof
@@ -624,6 +624,18 @@ A stored handoff is the posted object with `id`, `state` (`queued`, `taken` or `
 Without a relay, or without the click, the Mac app works as it does today: the person may type the address.
 
 Why a click and not an automatic answer: reading the front tab's address without a gesture needs the `tabs` permission, whose install warning is "Read your browsing history" [19], and a worker that is awake when the Mac app asks. Both are a larger thing to ask for than one click. See Open 3.
+
+### Flow C: the extension says which keys open it
+
+The Mac app's hotkey is global, so it would take the same keys before Chrome sees them. When the relay lists `shortcut`, the extension on a Mac posts this each time its browser's window focus changes:
+
+```json
+{ "kind": "shortcut", "keys": "⇧⌘2", "sender": "5f0c9a1e27b4d683" }
+```
+
+- `keys` is the shortcut as Chrome shows it, or empty when no window of that browser profile has focus or the shortcut is not set.
+- `sender` is random, kept for the browser session, and tells two browsers or profiles apart. The relay keeps the newest one from each sender. A wait takes it, and nothing answers it.
+- The Mac app waits for these. While that browser is in front and `keys` equal its own hotkey, it gives the hotkey up. It takes it back when another app comes to the front, when the same sender says `keys` is empty, or when a browser that had the extension comes to the front and says nothing for 3 seconds.
 
 ## 7. Security
 

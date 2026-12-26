@@ -264,7 +264,7 @@ export async function startRelay({ home, port = PORT, now = Date.now, log = cons
       const nonce = url.searchParams.get("nonce");
       const token = tokens.find(url.searchParams.get("token"));
       const proof = /^[0-9a-f]{32}$/.test(nonce) && token ? { proof: proofFor(token.proofKey, { instance, port, nonce }) } : {};
-      return [200, { protocol: PROTOCOL, instance, relay: { name: "revision-local", version: VERSION }, api: ["v2"], capabilities: ["reports", "agents", "detect", "handoff", "mcp"], ...proof }];
+      return [200, { protocol: PROTOCOL, instance, relay: { name: "revision-local", version: VERSION }, api: ["v2"], capabilities: ["reports", "agents", "detect", "handoff", "shortcut", "mcp"], ...proof }];
     }
     if (route === "GET /v2/schema/report.json") return [200, schema];
     if (route === "GET /v1/health") return [200, { ok: true }];

@@ -1,12 +1,13 @@
 // Service worker. Opens the overlay on a user gesture (toolbar button, context menu,
-// Alt+Shift+F), captures the visible tab, answers the overlay, builds the envelope and
-// sends it, and retries reports that did not arrive. It also makes every request to the
-// local relay, and passes captures and page context between this browser and the Mac app.
+// Command-Shift-2 on a Mac, Alt+Shift+F elsewhere), captures the visible tab, answers the
+// overlay, builds the envelope and sends it, and retries reports that did not arrive. It also
+// makes every request to the local relay, passes captures and page context between this
+// browser and the Mac app, and tells that app which keys are the extension's.
 
 import { ext } from "./lib/shim.js";
 import { detect, projectList } from "./lib/detect.js";
 import { buildEnvelope, MAX_SCREENSHOTS } from "./lib/envelope.js";
-import { answerContext, connect, contextRequest, currentPairing, explain, pollPairing, requestCapture, startPairing, unpair } from "./lib/local.js";
+import { answerContext, connect, contextRequest, currentPairing, explain, pollPairing, requestCapture, startPairing, tellShortcut, unpair } from "./lib/local.js";
 import { dataUrlToBlob, deliver, flush, queue, sha256Hex } from "./lib/outbox.js";
 import { originOf, originPattern } from "./lib/net.js";
 import { RelayError, productsFor } from "./lib/products.js";
@@ -23,12 +24,26 @@ void ext.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 ext.runtime.onInstalled.addListener(() => {
   ext.contextMenus.create({ id: MENU_ID, title: "Send feedback on this page", contexts: ["page", "selection", "link", "image", "frame"] }, () => void ext.runtime.lastError);
   void retrySoon();
+  void shareShortcut();
 });
-ext.runtime.onStartup.addListener(() => void retrySoon());
+ext.runtime.onStartup.addListener(() => { void retrySoon(); void shareShortcut(); });
+ext.windows.onFocusChanged.addListener(() => void shareShortcut());
 
 ext.action.onClicked.addListener((tab) => void invoke(tab));
 ext.contextMenus.onClicked.addListener((info, tab) => { if (info.menuItemId === MENU_ID && tab) void invoke(tab); });
-ext.commands.onCommand.addListener((command, tab) => { if (command === COMMAND && tab) void invoke(tab); });
+ext.commands.onCommand.addListener((command, tab) => { if (command === COMMAND && tab) void invoke(tab, true); });
+
+/** Each focus change says who has the keys now. The Mac app stops trusting an old answer. */
+async function shareShortcut() {
+  const { os } = await ext.runtime.getPlatformInfo();
+  if (os !== "mac") return;
+  const relay = await connect();
+  if (relay.state !== "ready") return;
+  // Asked after connecting, so a quick switch sends what is true at the end of it.
+  const [commands, focused] = await Promise.all([ext.commands.getAll(), ext.windows.getLastFocused().catch(() => null)]);
+  const keys = focused?.focused ? commands.find((c) => c.name === COMMAND)?.shortcut ?? "" : "";
+  await tellShortcut(relay, keys).catch(() => {});
+}
 
 // Retries queued reports on an alarm, which wakes the worker after Chrome has stopped it.
 // Back-off of 30 seconds, 2, 10 and then every 30 minutes; also on browser start and on
@@ -85,17 +100,31 @@ async function capture(windowId) {
 /**
  * One click. It answers the Mac app when that waits for this page's address. Otherwise it
  * opens the overlay, or closes it when it is open, or hands the page to the Mac app when
- * Chrome keeps extensions out of it.
- * @param {chrome.tabs.Tab} tab
+ * Chrome keeps extensions out of it. The shortcut opens the page's own Revision when it has
+ * one: Chrome gives the keys to the extension before the page.
+ * @param {chrome.tabs.Tab} tab @param {boolean} [byKeys]
  */
-async function invoke(tab) {
+async function invoke(tab, byKeys = false) {
   if (tab.id === undefined) return;
   const origin = originOf(tab.url);
   const relay = await connect();
   const wanted = relay.state === "ready" ? await contextRequest(relay).catch(() => null) : null;
   if (wanted) await sendContext(relay, wanted, tab, origin);
+  else if (byKeys && origin && (await openOwn(tab.id))) { /* The page's own sheet is open. */ }
   else if (!origin || !(await toggleOverlay(tab))) await handOver(relay, tab);
   void retrySoon();
+}
+
+/** Opens the feedback sheet of a page that embeds Revision. False when it has none. @param {number} tabId */
+async function openOwn(tabId) {
+  const func = () => {
+    const own = /** @type {any} */ (window).Revision;
+    if (typeof own?.open !== "function") return false;
+    own.open();
+    return true;
+  };
+  const [result] = await ext.scripting.executeScript({ target: { tabId }, world: "MAIN", func }).catch(() => []);
+  return result?.result === true;
 }
 
 /** Returns false on a page that Chrome keeps extensions out of. @param {chrome.tabs.Tab} tab */
@@ -356,7 +385,11 @@ const pageHandlers = {
     return { state: relay.state, text: explain(relay), code: (await currentPairing())?.code };
   },
   async pair() { return startPairing(); },
-  async pollPairing() { return pollPairing(); },
+  async pollPairing() {
+    const answer = await pollPairing();
+    if (answer.state === "approved") void shareShortcut();
+    return answer;
+  },
   async unpair() { await unpair(); },
 };
 

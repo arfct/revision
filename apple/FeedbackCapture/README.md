@@ -8,6 +8,8 @@ The design is the plan's "macOS system capture" section and its `macos-system-ca
 
 - **Status item.** A menu bar icon with no Dock icon (`LSUIElement`). The menu has Capture Window, Capture Region, Capture Screen, Recent Reports (the last 10 sent, opening the issue or status page), Sign In with GitHub, Settings and Quit. The Dock icon shows only while the annotation window is open.
 - **Hotkey.** Command-Shift-2 by default, registered with Carbon `RegisterEventHotKey`, so it needs no Accessibility or Input Monitoring permission. It opens a window, region and screen chooser under the pointer. Pressing it again while the chooser is open repeats the last mode; W, R and S pick a mode, Return picks the last one, Escape cancels. It can be changed in Settings.
+  - The hotkey is off while the app in front has Revision built in, so the keys go to that app. The menu says so, and its Capture items still work. An app has Revision when its `Info.plist` names a `RevisionRelay`; one that passes its relay to `Revision.configure` in code isn't recognized.
+  - The hotkey is also off while a browser is in front whose Chrome extension opens with the same keys. The extension then opens the page's own feedback sheet, or its overlay on a page without one. This needs the local relay running, and the extension turned on for it and paired. Without them the hotkey stays on in browsers. Safari and Firefox don't run the extension, so the hotkey stays on there.
 - **Frontmost app.** Before any of the app's own UI appears, it records `NSWorkspace.shared.frontmostApplication` (or the last other app in front, if opening the menu made this app active): bundle id, name, and the version and build from that bundle's `Info.plist`. These fill `context.surface` (`kind` `app`, `bundleId`, `appName`, `windowTitle`) and `context.app` (`id`, `version`, `build`).
 - **Capture, with ScreenCaptureKit.**
   - Window: every normal on-screen window, front to back, with the recorded app's front window highlighted first. Moving the pointer highlights the window under it; a click captures it, Return captures the highlighted one. `SCScreenshotManager.captureImage` with a `desktopIndependentWindow` filter takes the window's own pixels, materials and Metal layers included. If the window picked belongs to another app, that app goes into the envelope instead.
@@ -94,6 +96,8 @@ These need a person: Screen Recording can only be granted by hand, and this app 
 - [ ] Capture Region: drag a rectangle; the sheet shows only that rectangle at full resolution.
 - [ ] Capture Screen with two displays: the display under the pointer is captured.
 - [ ] Press Command-Shift-2 with another app in front: the chooser appears under the pointer. Press it again: the last mode runs. Change the shortcut in Settings and check the new one works and the old one does not.
+- [ ] Press the shortcut with `MinimalDemo` in front: no chooser, and the menu says the shortcut is off. Switch to Finder and press it: the chooser appears.
+- [ ] With the extension paired, press the shortcut in Chrome: the extension opens and the chooser doesn't. Quit the relay, switch to Finder and back, wait 3 seconds and press it: the chooser appears.
 - [ ] In the sheet, choose "Add another screen", capture again, and repeat until 5 captures; the sixth is refused by the tray.
 - [ ] Turn Screen Recording off for the app, capture: the "Screen Recording is off" window offers the system picker; picking a window captures it.
 - [ ] Sign in with GitHub through the menu; the code copies and github.com/login/device opens.

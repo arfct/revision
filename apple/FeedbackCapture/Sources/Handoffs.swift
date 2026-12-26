@@ -8,6 +8,7 @@ final class Handoffs {
     let relay: LocalRelay
     private var waiting: Task<Void, Never>?
     private var asking: Task<Void, Never>?
+    private var listening: Task<Void, Never>?
 
     init(relay: LocalRelay) { self.relay = relay }
 
@@ -57,6 +58,29 @@ final class Handoffs {
         guard let capture = (try? JSONDecoder().decode(Answer<Capture>.self, from: data))?.first else { return nil }
         _ = try? await relay.call(found, "DELETE", "/local/v1/handoffs/\(capture.id)")
         return capture
+    }
+
+    // MARK: The extension's shortcut
+
+    /// Waits for the keys that open the extension in the browser window with focus, empty when none has it.
+    func watchShortcut(onKeys: @escaping @MainActor (ExtensionShortcut) -> Void) {
+        listening?.cancel()
+        listening = Task { [relay] in
+            while !Task.isCancelled {
+                do throws(LocalRelay.Failure) {
+                    if let keys = try await Self.nextShortcut(relay) { onKeys(keys) }
+                } catch {
+                    try? await Task.sleep(for: .seconds(10))
+                }
+            }
+        }
+    }
+
+    static func nextShortcut(_ relay: LocalRelay) async throws(LocalRelay.Failure) -> ExtensionShortcut? {
+        let found = try await relay.connect()
+        guard found.capabilities.contains("shortcut") else { throw .unavailable }
+        let data = try await relay.call(found, "GET", "/local/v1/handoffs/wait", query: ["kind": "shortcut", "wait": "25"], timeout: 35)
+        return try relay.decode(Answer<ExtensionShortcut>.self, data).first
     }
 
     // MARK: A page's context

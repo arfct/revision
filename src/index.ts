@@ -1,15 +1,23 @@
-import { callback, pollDevice, startDevice, startWeb, whoami } from "./auth";
+import { callback, confirm, exchange, pollDevice, startDevice, startWeb, whoami } from "./auth";
 import { failure, json, preflight, withCors } from "./http";
 import studioClient from "./generated/studio-client";
 import { handleStudio } from "./studio";
 import client from "./generated/client";
+import embed from "./generated/embed-client";
+import screenshot from "./generated/screenshot-client";
 import reviewPage from "./generated/review-page";
 import inboxPage from "./generated/inbox-page";
 import { useGitHubStub } from "./github";
 import { handleInbox, sweep } from "./inbox";
-import { productSettings, findProduct } from "./products";
+import { appIds, findProduct, productForOrigin, productSettings } from "./products";
 import { handleReview, MAX_SCREENSHOTS } from "./review";
 import { handleReport } from "./reports";
+import { retryDeliveries } from "./destinations";
+import { admit, signOut, sweepSessions } from "./session";
+import { releaseExpiredClaims, sweepReportAttachments } from "./store";
+import { handleKeys } from "./v2/keys";
+import { handlePostReport, handleReadReports, serveSchema } from "./v2/reports";
+import { handleProducts } from "./v2/resolve";
 
 /** The ES module reads import.meta.url so the browser uses the actual serving origin. */
 function serveClient(bundle: string): Response {
@@ -49,33 +57,51 @@ export function githubStub(env: Env, request: Request): string | null {
   return stub.origin;
 }
 
-async function route(request: Request, env: Env): Promise<Response> {
+async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const key = `${request.method} ${url.pathname}`;
   if (url.pathname === "/v1/studio" || url.pathname.startsWith("/v1/studio/")) return handleStudio(request, env);
   if (url.pathname === "/v1/inbox" || url.pathname.startsWith("/v1/inbox/")) return handleInbox(request, env);
+  if (key === "POST /v2/reports") return handlePostReport(request, env, ctx);
+  if (url.pathname === "/v2/reports" || url.pathname.startsWith("/v2/reports/")) return handleReadReports(request, env, ctx, url);
+  if (url.pathname === "/v2/keys" || url.pathname.startsWith("/v2/keys/")) return handleKeys(request, env, url);
+  if (url.pathname === "/v2/products" || url.pathname === "/v2/products/resolve") return handleProducts(request, env, url);
   switch (key) {
+    case "GET /v2/schema/report.json":
+      return serveSchema();
     case "POST /v1/reports":
-      return handleReport(request, env);
+      return handleReport(request, env, ctx);
     case "POST /v1/auth/device":
       return startDevice(env);
     case "POST /v1/auth/device/poll":
       return pollDevice(request, env);
     case "GET /v1/auth/start":
-      return startWeb(url, env);
+      return startWeb(request, url, env);
     case "GET /auth/callback":
       return callback(request, url, env);
+    case "POST /v1/auth/confirm":
+      return confirm(request, env);
+    case "POST /v1/auth/exchange":
+      return exchange(request, env);
     case "GET /v1/whoami":
       return whoami(request, url, env);
+    case "GET /v1/embed.js":
+      return serveClient(embed);
     case "GET /v1/feedback.js":
       return serveClient(client);
     case "GET /v1/studio.js":
       return serveClient(studioClient);
+    // The screenshot library. feedback.js and studio.js import it when a capture starts.
+    case "GET /v1/screenshot.js":
+      return serveClient(screenshot);
     case "GET /v1/settings": {
-      const product = findProduct(env, url.searchParams.get("product"));
-      if (!product) return failure(404, "unknown_product", "Unknown product.");
+      const named = url.searchParams.get("product");
+      const product = named ? findProduct(env, named) : productForOrigin(env, request.headers.get("Origin"));
+      if (!product) return failure(404, "unknown_product", named ? "Unknown product." : "No single product lists this origin. Name the product.");
       // maxScreenshots tells a client this relay files every `image` of a report.
-      return json({ ...productSettings(env, product), maxScreenshots: MAX_SCREENSHOTS }, 200, { "Cache-Control": "no-store" });
+      // appSignIn answers an app that asks whether it can sign in through the browser.
+      const app = url.searchParams.get("app");
+      return json({ product: product.id, ...productSettings(env, product), maxScreenshots: MAX_SCREENSHOTS, ...(app ? { appSignIn: appIds(product).includes(app) } : {}) }, 200, { "Cache-Control": "no-store" });
     }
     case "GET /review":
       return new Response(reviewPage, { headers: PAGE_HEADERS });
@@ -88,23 +114,52 @@ async function route(request: Request, env: Env): Promise<Response> {
     case "GET /v1/health":
       return json({ ok: true, version: env.CF_VERSION_METADATA?.id ?? "dev" });
     default:
-      return failure(404, "not_found", "No such endpoint.");
+      return site(request, url, env);
   }
 }
 
+/** Paths the relay owns. A miss under one of these is an API 404 and never a site page. */
+const API_PATH = /^\/(v\d+|mcp|auth)(\/|$)/;
+
+/**
+ * The static site in site/, reached only after every route above has missed, so a
+ * file there cannot shadow an endpoint. /r/<id> is one page for every report.
+ */
+async function site(request: Request, url: URL, env: Env): Promise<Response> {
+  const missing = () => failure(404, "not_found", "No such endpoint.");
+  if (!env.ASSETS || (request.method !== "GET" && request.method !== "HEAD") || API_PATH.test(url.pathname)) return missing();
+  const path = /^\/r\/[^/]+\/?$/.test(url.pathname) ? "/r/" : url.pathname;
+  const asset = await env.ASSETS.fetch(new Request(new URL(path, url), { method: request.method, headers: request.headers }));
+  if (asset.status !== 404) return asset;
+  if (!(request.headers.get("Accept") ?? "").includes("text/html")) return missing();
+  const page = await env.ASSETS.fetch(new Request(new URL("/404", url)));
+  return page.ok ? new Response(page.body, { status: 404, headers: page.headers }) : missing();
+}
+
 export default {
-  async fetch(request, env): Promise<Response> {
+  async fetch(request, bindings, ctx): Promise<Response> {
+    // Links point at the host that was asked unless the deployment names a canonical one.
+    const env: Env = { ...bindings, PUBLIC_ORIGIN: bindings.PUBLIC_ORIGIN ?? new URL(request.url).origin };
     if (request.method === "OPTIONS") return preflight(env, request);
     useGitHubStub(githubStub(env, request));
     try {
-      return withCors(env, request, await route(request, env));
+      if (request.method === "POST" && new URL(request.url).pathname === "/v1/auth/signout") return withCors(env, request, await signOut(request, env));
+      const admitted = await admit(request, env);
+      return withCors(env, request, admitted instanceof Response ? admitted : await route(admitted, env, ctx));
     } catch (e) {
       console.log(JSON.stringify({ event: "error", path: new URL(request.url).pathname, message: e instanceof Error ? e.message : String(e) }));
       return withCors(env, request, failure(502, "upstream_failed", "Something upstream failed. Try again later."));
     }
   },
-  async scheduled(_controller, env, ctx): Promise<void> {
+  async scheduled(controller, env, ctx): Promise<void> {
     useGitHubStub(null);
-    ctx.waitUntil(sweep(env).then(() => undefined));
+    // Every 5 minutes: due delivery retries and expired claims. Daily: the retention sweeps too.
+    ctx.waitUntil(retryDeliveries(env, controller.scheduledTime).then(() => undefined));
+    ctx.waitUntil(releaseExpiredClaims(env, controller.scheduledTime).then(() => undefined));
+    if (controller.cron !== "*/5 * * * *") {
+      ctx.waitUntil(sweepSessions(env, controller.scheduledTime));
+      ctx.waitUntil(sweep(env).then(() => undefined));
+      ctx.waitUntil(sweepReportAttachments(env, controller.scheduledTime).then(() => undefined));
+    }
   },
 } satisfies ExportedHandler<Env>;

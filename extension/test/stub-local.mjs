@@ -30,7 +30,7 @@ export async function startLocal({ port = 0 } = {}) {
   const stub = {
     port,
     instance: randomUUID(),
-    capabilities: ["reports", "agents", "detect", "handoff", "mcp"],
+    capabilities: ["reports", "agents", "detect", "handoff", "shortcut", "mcp"],
     /** @type {ReturnType<typeof project>[]} */
     projects: [],
     /** Resolve answers by origin. @type {Record<string, any[]>} */

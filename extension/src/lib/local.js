@@ -173,3 +173,16 @@ export function requestCapture(relay, { url, title }) {
     },
   });
 }
+
+/**
+ * Tells the Mac app which keys open this extension while a window of this browser has focus,
+ * so its global hotkey leaves the same keys alone. Empty when no window has focus. The
+ * sender tells two browsers or profiles apart: one's late goodbye must not end the other's turn.
+ * @param {LocalRelay} relay @param {string} keys as Chrome shows them, such as ⇧⌘2
+ */
+export async function tellShortcut(relay, keys) {
+  if (!relay.capabilities?.includes("shortcut")) return;
+  let { sender } = await ext.storage.session.get("sender");
+  if (!sender) await ext.storage.session.set({ sender: (sender = random(8)) });
+  await relay.call("/local/v1/handoffs", { method: "POST", body: { kind: "shortcut", keys, sender } });
+}

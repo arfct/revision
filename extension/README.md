@@ -16,7 +16,11 @@ It builds a `feedback.report/2` envelope (`schema/report.v2.schema.json`) and po
 2. In `chrome://extensions`, turn on Developer mode, choose Load unpacked and pick this
    directory.
 3. On any page, click the toolbar button, choose Send feedback on this page from the
-   context menu, or press Alt+Shift+F. Copy image and Save to file work with no setup.
+   context menu, or press Command-Shift-2 (Alt+Shift+F outside macOS). Copy image and
+   Save to file work with no setup. On a page that embeds Revision the shortcut opens the
+   page's own sheet. With Revision for Mac running, pair the local relay (step 4), or the
+   Mac app takes the keys first. Chrome keeps the old shortcut in a copy installed before
+   this one: change it in `chrome://extensions/shortcuts`.
 4. To send reports, open the extension's options and set up one or both:
    - **Agent on this computer.** Start the local relay, turn it on in options, choose Pair,
      and approve the code on the relay's side.
@@ -135,8 +139,8 @@ Read from Chromium 160, headless, by test or probe, for the questions the protoc
 ## Not verified
 
 - The real local relay and the real Mac app. The tests use the stub.
-- Chrome's permission prompts, the keyboard shortcut and the context menu. The tests
-  trigger the toolbar button, which runs the same code.
+- Chrome's permission prompts, the context menu and real key presses. The tests trigger
+  the toolbar button and the shortcut's event.
 - The popup under the button is opened in the test, but its picture is of the same page in
   a tab.
 - A send to a deployed hosted relay, and React component names on a real page.

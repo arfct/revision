@@ -15,6 +15,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let chooser = ModeChooser()
     let permission = PermissionFlow()
     lazy var hotkey = Hotkey { [weak self] in self?.hotkeyPressed() }
+    private var yield = HotkeyYield()
+    private var yieldEnd: Task<Void, Never>?
     var statusItem: NSStatusItem?
     var busy = false
     var transport: any RevisionTransport = URLSessionTransport()
@@ -40,7 +42,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func start() {
         NSApp.setActivationPolicy(.accessory)
-        FrontmostTracker.shared.onChange = { [weak self] app in self?.hotkey.pause(CapturedApp.hasRevision(app)) }
+        FrontmostTracker.shared.onChange = { [weak self] app in self?.cameToFront(app) }
         FrontmostTracker.shared.start()
         installStatusItem()
         hotkey.register(settings.shortcut)
@@ -49,9 +51,31 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sender.onSent = { [weak self] envelope, receipt in self?.recordSent(envelope, receipt) }
         sender.token = { [weak self] in self?.tokens.token() }
         handoffs.start { [weak self] page in await self?.captureForExtension(page) }
+        handoffs.watchShortcut { [weak self] said in
+            guard let self else { return }
+            self.yield.heard(said, keys: self.settings.shortcut.display)
+            self.applyYield()
+        }
         startOutbox()
         observeWindows()
         log.info("started relay=\(self.settings.relay.absoluteString, privacy: .public)")
+    }
+
+    private func cameToFront(_ app: NSRunningApplication) {
+        yield.activated(app.bundleIdentifier, hasRevision: CapturedApp.hasRevision(app), keys: settings.shortcut.display)
+        applyYield()
+    }
+
+    private func applyYield() {
+        hotkey.pause(yield.isPaused)
+        yieldEnd?.cancel()
+        guard let deadline = yield.deadline else { return }
+        yieldEnd = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, deadline.timeIntervalSinceNow) + 0.05))
+            guard !Task.isCancelled, let self else { return }
+            self.yield.expire()
+            self.applyYield()
+        }
     }
 
     func configureKit() {

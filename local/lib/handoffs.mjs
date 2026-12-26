@@ -17,7 +17,12 @@ export function openHandoffs(changes, now) {
 
   return {
     post(input) {
-      if (input.kind !== "capture" && input.kind !== "context") throw failure(400, "bad_json", "kind is capture or context.");
+      if (!["capture", "context", "shortcut"].includes(input.kind)) throw failure(400, "bad_json", "kind is capture, context or shortcut.");
+      if (input.kind === "shortcut") {
+        if (typeof input.keys !== "string" || input.keys.length > 40) throw failure(400, "bad_json", "keys is the shortcut's text, or empty.");
+        if (typeof input.sender !== "string" || !input.sender || input.sender.length > 64) throw failure(400, "bad_json", "sender names the extension's copy.");
+        for (const h of live()) if (h.kind === "shortcut" && h.sender === input.sender) all.delete(h.id); // Its newest is the true one.
+      }
       // The Mac app starts its next wait a moment after the last one ends.
       if (input.kind === "capture" && !waits.open && now() - waits.ended > 2000) throw failure(409, "no_consumer", "Revision for Mac isn't waiting.");
       const id = randomUUID();
@@ -31,6 +36,7 @@ export function openHandoffs(changes, now) {
       const found = live().find((h) => h.kind === kind && h.state === "queued");
       if (!found) return null;
       Object.assign(found, { state: "taken", expires: now() + LASTS });
+      if (kind === "shortcut") all.delete(found.id); // Nothing answers it.
       return { handoff: shown(found) };
     },
     waiting(kind, change) {

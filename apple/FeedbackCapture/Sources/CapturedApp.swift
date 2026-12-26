@@ -55,6 +55,16 @@ struct CapturedApp: Equatable, Sendable {
         )
     }
 
+    /// Whether an app with this `Info.plist` has Revision built in: it names a relay.
+    /// An app that passes its relay to `Revision.configure` in code instead isn't recognized.
+    static func hasRevision(info: [String: Any]) -> Bool { RevisionConfig(info: info).relay != nil }
+
+    /// Whether `app` has Revision built in. False for this app, which names a relay too.
+    static func hasRevision(_ app: NSRunningApplication) -> Bool {
+        guard app.processIdentifier != ProcessInfo.processInfo.processIdentifier, let url = app.bundleURL else { return false }
+        return hasRevision(info: Bundle(url: url)?.infoDictionary ?? [:])
+    }
+
     /// The app as the send step lists it.
     func reported(windowTitle: String? = nil) -> ReportedApp {
         ReportedApp(bundleId: bundleId, name: name, version: version, build: build, windowTitle: windowTitle, isBrowser: isBrowser, bundlePath: bundlePath)
@@ -76,15 +86,22 @@ struct CapturedApp: Equatable, Sendable {
 final class FrontmostTracker {
     static let shared = FrontmostTracker()
     private(set) var last: NSRunningApplication?
+    /// Called with the app in front at the start, then with each one that comes to the front, this one included.
+    var onChange: ((NSRunningApplication) -> Void)?
     private var observer: NSObjectProtocol?
 
     func start() {
         let own = ProcessInfo.processInfo.processIdentifier
-        if let front = NSWorkspace.shared.frontmostApplication, front.processIdentifier != own { last = front }
+        if let front = NSWorkspace.shared.frontmostApplication {
+            if front.processIdentifier != own { last = front }
+            onChange?(front)
+        }
         observer = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { note in
-            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                  app.processIdentifier != own else { return }
-            MainActor.assumeIsolated { FrontmostTracker.shared.last = app }
+            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+            MainActor.assumeIsolated {
+                if app.processIdentifier != own { FrontmostTracker.shared.last = app }
+                FrontmostTracker.shared.onChange?(app)
+            }
         }
     }
 

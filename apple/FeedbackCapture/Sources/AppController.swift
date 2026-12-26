@@ -40,6 +40,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func start() {
         NSApp.setActivationPolicy(.accessory)
+        FrontmostTracker.shared.onChange = { [weak self] app in self?.hotkey.pause(CapturedApp.hasRevision(app)) }
         FrontmostTracker.shared.start()
         installStatusItem()
         hotkey.register(settings.shortcut)
@@ -99,7 +100,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.target = self
             menu.addItem(item)
         }
-        let hint = NSMenuItem(title: "Shortcut \(settings.shortcut.display), twice to repeat", action: nil, keyEquivalent: "")
+        let keys = settings.shortcut.display
+        let hint = NSMenuItem(title: hotkey.isPaused ? "Shortcut \(keys) is off: this app has Revision" : "Shortcut \(keys), twice to repeat", action: nil, keyEquivalent: "")
         hint.isEnabled = false
         menu.addItem(hint)
         if Revision.screenshotCount > 0 && !Revision.isPresented {

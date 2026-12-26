@@ -1,6 +1,7 @@
 // Builds .build/beta/beta/ from site/ for the review copy at revision.fyi/beta
 // (beta/wrangler.jsonc). The pages link from the root ("/docs", "/site.css"), so
-// each root-absolute href, src and action gains the /beta prefix. site.js and
+// each root-absolute href, src and action gains the /beta prefix, and so does each
+// https://revision.fyi/ address in the canonical and link preview tags. site.js and
 // site.css resolve their own paths relative to themselves and are copied as they are.
 
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -8,15 +9,18 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const BASE = "/beta";
+const ORIGIN = "https://revision.fyi";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const from = path.join(root, "site");
 const out = path.join(root, ".build", "beta");
 const to = path.join(out, BASE.slice(1));
 const SKIP = new Set(["test", "README.md"]);
 
-/** Prefix root-absolute URLs in HTML attributes; "//host" and "/beta/..." are left alone. */
+/** Prefix root-absolute URLs in HTML attributes, and the site's own absolute URLs in <link> and <meta>; "//host" and other hosts are left alone. */
 export function prefix(html, base = BASE) {
-  return html.replace(/\b(href|src|action)="\/(?!\/)/g, (_, attr) => `${attr}="${base}/`);
+  return html
+    .replace(/\b(href|src|action)="\/(?!\/)/g, (_, attr) => `${attr}="${base}/`)
+    .replace(/<(?:link|meta)\b[^>]*>/g, (tag) => tag.replace(`"${ORIGIN}/`, `"${ORIGIN}${base}/`));
 }
 
 async function htmlFiles(dir) {

@@ -23,6 +23,12 @@ Martian Mono, both under the SIL Open Font License, with the licence texts besid
 `favicon.svg` and `icon-180.png` are the hatched R. `img/` holds screenshots of the web
 sheet taken from `npm run demo` by `test/capture-product.mjs`.
 
+`img/card.png` is the picture a shared link shows. `node scripts/site-card.mjs` renders it
+from the wordmark in `index.html`: run it when the wordmark, tagline or draft number changes.
+Every page except `404.html` carries Open Graph tags that repeat its title and description,
+and `scripts/site-meta.test.mjs` fails when they differ. Addresses in them are absolute, at
+`https://revision.fyi/`; `scripts/build-beta.mjs` moves them under `/beta` for the review copy.
+
 ## Brand
 
 The full spec is `docs/brand.md`. The rules the pages follow:

@@ -51,7 +51,8 @@ for (const [target, from] of linked) {
 }
 
 // No third-party scripts, styles, images, fonts or frames.
-for (const [p, html] of pages) {
+for (const [p, page] of pages) {
+  const html = page.replace(/<link rel="canonical"[^>]*>/, ""); // an address, not a request
   for (const src of [...attrs(html, "script", "src"), ...attrs(html, "link", "href"), ...attrs(html, "img", "src"), ...attrs(html, "iframe", "src")])
     check(!/^(https?:)?\/\//.test(src), `${p} loads ${src} from another host`);
   check(!/<script\b(?![^>]*\bsrc=)/.test(html), `${p} has an inline script`);
@@ -91,7 +92,7 @@ for (const [p, html] of pages) {
   check(!/Feedback is made by|: Feedback<\/title>/.test(html), `${p} still names the product Feedback`);
 }
 check((pages.get("/") ?? "").includes('<span class="vh">Revision</span>'), "the home wordmark has no text for assistive tech");
-for (const file of ["/fonts/archivo-wdth.woff2", "/fonts/martian-mono.woff2", "/favicon.svg", "/icon-180.png"]) check((await get(file)).status === 200, `${file} is not served`);
+for (const file of ["/fonts/archivo-wdth.woff2", "/fonts/martian-mono.woff2", "/favicon.svg", "/icon-180.png", "/img/card.png"]) check((await get(file)).status === 200, `${file} is not served`);
 
 // Copy rules: no em or en dashes on any page.
 for (const [p, html] of pages) check(!/[\u2013\u2014]/.test(html), `${p} has an em or en dash`);

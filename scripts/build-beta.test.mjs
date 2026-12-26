@@ -11,3 +11,10 @@ test("prefix leaves relative, fragment, protocol-relative and absolute URLs alon
   const html = '<a href="docs">a</a><a href="#top">b</a><a href="//example.com/x">c</a><a href="https://feedback.artifact.com/docs">d</a>';
   assert.equal(prefix(html), html);
 });
+
+test("prefix moves the canonical and link preview addresses, and leaves the same address in a link alone", () => {
+  assert.equal(prefix('<link rel="canonical" href="https://revision.fyi/docs">'), '<link rel="canonical" href="https://revision.fyi/beta/docs">');
+  assert.equal(prefix('<meta property="og:image" content="https://revision.fyi/img/card.png">'), '<meta property="og:image" content="https://revision.fyi/beta/img/card.png">');
+  const link = '<a href="https://revision.fyi/docs">x</a>';
+  assert.equal(prefix(link), link);
+});

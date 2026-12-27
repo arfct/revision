@@ -13,8 +13,8 @@ concurrency:
 
 jobs:
   check:
-    # Danvers, the org's self-hosted Mac: GitHub-hosted minutes are metered.
-    runs-on: [self-hosted, macOS, ARM64]
+    # A public repository uses GitHub's own Linux runner, where standard minutes are free.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,7 +25,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-  # Revision's tests, on the self-hosted Mac runner (never GitHub-hosted macOS).
   # release-prod is `admin` (arfct/ops primer/deployment.md). The primer's
   # enforcement, an environment with admins as required reviewers, isn't on
   # this org's plan for private repos, so an admin dispatches the deploy by

@@ -95,6 +95,23 @@ final class RevisionBrowserSignIn: NSObject, ASWebAuthenticationPresentationCont
         return try await relay.exchangeCode(code, verifier: request.verifier)
     }
 
+    #if os(iOS)
+    /// Shows GitHub's device-code page over the app. GitHub never redirects from it, so the
+    /// caller closes it once the token arrives. False when the page can't open.
+    func open(codePage url: URL) -> Bool {
+        close()
+        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: nil) { @Sendable _, _ in }
+        session.presentationContextProvider = self
+        self.session = session
+        return session.start()
+    }
+
+    func close() {
+        session?.cancel()
+        session = nil
+    }
+    #endif
+
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         #if os(iOS)
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }

@@ -206,6 +206,12 @@ struct RevisionConfirmView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    #if os(iOS)
+    static let openSymbol = "safari"
+    #else
+    static let openSymbol = "arrow.up.forward.app"
+    #endif
+
     func deviceCode(_ code: RevisionDeviceCode) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Enter this code on GitHub to sign in:")
@@ -217,9 +223,13 @@ struct RevisionConfirmView: View {
             HStack {
                 Button {
                     RevisionPasteboard.copy(code.userCode)
-                    if let url = URL(string: code.verificationURI) { openURL(url) }
+                    guard let url = URL(string: code.verificationURI) else { return }
+                    #if os(iOS)
+                    if model.openCodePage(url) { return }
+                    #endif
+                    openURL(url)
                 } label: {
-                    Label("Copy code and open GitHub", systemImage: "arrow.up.forward.app")
+                    Label("Copy code and open GitHub", systemImage: Self.openSymbol)
                         .foregroundStyle(Color.revisionOnAccent)
                 }
                 .buttonStyle(.borderedProminent)

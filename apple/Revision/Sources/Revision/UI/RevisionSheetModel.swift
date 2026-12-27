@@ -68,6 +68,9 @@ final class RevisionSheetModel {
     #endif
 
     @ObservationIgnored private var signInTask: Task<Void, Never>?
+    #if os(iOS)
+    @ObservationIgnored private var codeBrowser: RevisionBrowserSignIn?
+    #endif
 
     /// - Parameter select: The screenshot to show first; nil keeps the kept draft's selection.
     init(tray: RevisionTray, select: Int? = nil, relay: RevisionRelay, tokens: any RevisionTokenStore, route: String?, insets: PlatformInsets, cornerRadius: CGFloat = 0, script: RevisionDebugScript?) {
@@ -474,6 +477,11 @@ final class RevisionSheetModel {
                     return
                 }
                 let code = try await relay.startDeviceFlow()
+                #if os(iOS)
+                let browser = RevisionBrowserSignIn()
+                codeBrowser = browser
+                defer { browser.close() }
+                #endif
                 signIn = .code(code)
                 log.info("device code issued; waiting for GitHub")
                 let token = try await RevisionDeviceSignIn(relay: relay).waitForToken(code)
@@ -493,6 +501,14 @@ final class RevisionSheetModel {
             }
         }
     }
+
+    #if os(iOS)
+    /// Opens GitHub's page for the code in the system's browser sheet. Closing the sheet keeps
+    /// the code and the wait for GitHub, so it can be opened again.
+    func openCodePage(_ url: URL) -> Bool {
+        codeBrowser?.open(codePage: url) ?? false
+    }
+    #endif
 
     func cancelSignIn() {
         signInTask?.cancel()

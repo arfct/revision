@@ -35,13 +35,18 @@
 <div class="head"><div class="wrap narrow">
 <span class="overline">Revision</span>
 <h1 class="h3">Privacy policy</h1>
-<p class="sub">Last updated: <time datetime="2026-12-20">December 20, 2026</time></p>
-<p class="sub">Revision is made by the Artifact Creative Foundation. It was first named Feedback, and the API, the web element and the relay's address keep that name. This policy covers the relay at feedback.artifact.com, this site, and the clients. It is written from the code in <a href="https://github.com/arfct/revision">arfct/revision</a>. Parts marked "in development" describe version 2, which is not deployed. Someone who runs their own relay is responsible for the data on it.</p>
+<p class="sub">Last updated: <time datetime="2026-12-28">December 28, 2026</time></p>
+<p class="sub">Revision is made by the Artifact Creative Foundation. It was first named Feedback, and the API, the web element and the relay's address keep that name. This policy covers the relay at feedback.artifact.com, this site, and the clients. It is written from the code in <a href="https://github.com/arfct/revision">arfct/revision</a>. Version 2 of the relay is deployed, and it stores every revision it accepts. Parts marked "in development" describe clients that have no release. Someone who runs their own relay is responsible for the data on it.</p>
 </div></div>
 <div class="wrap narrow doc">
 
+<h2 id="apps">If you came here from an app</h2>
+<p>The app or site you were using includes Revision to take feedback. Opening feedback, typing, marking, redacting and sending are yours to choose. No message, comment or screenshot leaves your device until you press send.</p>
+<p>What is sent is what this page lists, whichever app it came from. The list includes details the app adds without your typing them, such as its version and your device model. Revision does not depend on what the app holds: a revision is what you wrote, what was on screen when you captured it, and those details.</p>
+<p>The app's own policy covers everything else the app does.</p>
+
 <h2 id="report">What a revision contains</h2>
-<p>Nothing is sent until you press send. A revision is one marked moment with your comments. One sent today contains:</p>
+<p>No message, comment or screenshot is sent until you press send. A revision is one marked moment with your comments. One sent today contains:</p>
 <ul>
 <li>the message you typed, up to 5000 characters;</li>
 <li>up to 5 screenshots of the app or page you were in, with any pen, box or redaction marks drawn into the picture on your device before it is sent;</li>
@@ -50,27 +55,34 @@
 <li>your GitHub login, if you signed in.</li>
 </ul>
 <p>A screenshot shows whatever was on screen. Use the redaction tool on anything you do not want filed.</p>
+<p>On iOS you can speak while you draw, if the app offers the microphone. Apple's recognizer runs on the device. The audio is neither kept nor sent. Only the words that become comment text are part of the revision. The device also reads the text under a mark you speak about, leaving out what you redacted, and adds it to that comment.</p>
 
 <h2 id="where">Where it goes</h2>
 <ul>
-<li><strong>The relay</strong>, a Cloudflare Worker. Cloudflare processes the request, including your IP address. The relay counts revisions per IP address to enforce its limit of 10 per 10 minutes. It writes a log line per revision with the product, the outcome and the issue number. The line has no message text, no picture and no IP address.</li>
+<li><strong>The relay</strong>, a Cloudflare Worker. Cloudflare processes the request, including your IP address. The relay counts revisions per IP address to enforce its limit of 10 per 10 minutes. It writes a log line per revision with the product, the outcome and the issue number. The line has no message text, no picture and no IP address. Opening feedback asks the relay for the product's settings. That request names the product and carries nothing you wrote. On a website that embeds Revision, a small script loads from the relay on every visit, before anyone opens feedback, so Cloudflare receives that request too.</li>
 <li><strong>GitHub</strong>, for a product whose destination is GitHub. The revision becomes an issue in the product's repository. Anyone who can read that repository can read the issue and its screenshots. If you signed in and can write to the repository, the issue is filed under your name. Otherwise it is filed by the relay's account, and if you signed in the issue reads "From @login" so that GitHub tells you about replies.</li>
-<li><strong>The relay's own storage</strong>, for a product that uses the inbox or the workspace: text in a Cloudflare D1 database, screenshots in a Cloudflare R2 bucket. The relay checks a reader's write access to the product's repository on each request.</li>
+<li><strong>The relay's own storage</strong>, for every revision the relay accepts, whatever its destination. The text record (message, comments, details, and your GitHub login if you signed in) goes in a Cloudflare D1 database. The screenshots go in a Cloudflare R2 bucket. A product that uses the inbox or the workspace keeps its revisions here and files nothing on GitHub until someone accepts or publishes one. The relay checks a reader's write access to the product's repository on each request.</li>
 </ul>
 
 <h2 id="retention">How long it is kept</h2>
 <ul>
 <li>An issue on GitHub stays until someone with access to the repository deletes it.</li>
+<li>The relay's stored screenshots of a revision delivered to GitHub, or to any destination other than the inbox, are deleted by a daily job once the revision is more than 30 days old, counted from when it was created. If the first delivery never succeeded, that job does not delete them.</li>
+<li>The relay's text record has no deletion time.</li>
 <li>Inbox screenshots are deleted 30 days after the revision is accepted, declined or marked duplicate. The text record stays.</li>
 <li>An inbox revision nobody has triaged after 180 days is declined by the relay.</li>
 <li>The per-address counter is held in memory and drops a revision from its count after 10 minutes.</li>
 </ul>
 
 <h2 id="signin">Signing in</h2>
-<p>Sign-in is GitHub OAuth. The web flow asks GitHub for the <code>repo</code> scope, which the relay uses to check your access and to file the issue as you. The token is kept on your device: in the browser's storage for the web widget, in the Keychain on iOS and macOS, and in the app's token store on Android. The relay uses the token for the request that carries it and does not store it.</p>
+<p>Sign-in is GitHub OAuth. The web flow asks GitHub for the <code>repo</code> scope, which the relay uses to check your access and to file the issue as you.</p>
+<p>When you sign in through the browser, the relay stores the GitHub token, encrypted, in its database for 90 days. It sets a cookie on the relay's address for 90 days, which lets the same browser sign in to the same organization's other products without GitHub's page. The page or app gets a different token, one that works only on this relay and only for that product. That token is kept on your device: in the browser's storage for the web widget, in the Keychain on iOS and macOS, and in the app's token store on Android.</p>
+<p>When an app signs in with GitHub's device code, the GitHub token itself is kept on the device, in the same places. The relay uses it only for the request that carries it and does not store it.</p>
+<p>Signing out ends the sign-in for every product that shares it and deletes it from the relay. A daily job deletes sign-ins older than 90 days.</p>
 
 <h2 id="logs">Log capture <span class="chip chip--dev">In development</span></h2>
-<p>Version 2 clients can attach context to a revision. The client bounds and strips it before sending, and the relay enforces the same bounds.</p>
+<p>No released client sends any of this. The web widget, the iOS and macOS kit and the Android kit send only what is listed under <a href="#report">What a revision contains</a>. The browser extension, which has no release, is the one client in the code that sends console entries and request lines. No client in the code records actions.</p>
+<p>The relay accepts this context from a version 2 client. The client bounds and strips it before sending, and the relay enforces the same bounds.</p>
 <ul>
 <li><strong>Console:</strong> the last 200 entries, 2000 characters each.</li>
 <li><strong>Network:</strong> the last 100 request lines: method, URL, status and duration. No request bodies, no response bodies and no headers. Query strings are removed from URLs unless the product's operator has set <code>keepQuery</code>.</li>
@@ -79,12 +91,12 @@
 </ul>
 <p>In the browser extension this recording is off until you turn it on for a site. Nothing recorded leaves the page until you send a revision. The in-app kits record their own app's logs only.</p>
 
-<h2 id="v2">Stored revisions <span class="chip chip--dev">In development</span></h2>
-<p>Version 2 stores every revision on the relay, whatever its destination, so that status, duplicates and replies have a record. The proposed retention is: attachment bytes are deleted 30 days after the revision reaches its primary destination, and the text record is kept. That period is a proposal and is not decided. This section will change, with its date, when version 2 is deployed.</p>
+<h2 id="v2">Stored revisions</h2>
+<p>The relay stores every revision it accepts, whatever its destination, so that status, duplicates and replies have a record. <a href="#where">Where it goes</a> lists what is stored and <a href="#retention">How long it is kept</a> gives the deletion times.</p>
 <p>Each stored revision has a status page at <code>/r/&lt;id&gt;</code>. Its access token is in the part of the link after <code>#</code>, which browsers do not send to servers in the address. Anyone with the whole link can read that revision's status and thread.</p>
 
 <h2 id="site">This site</h2>
-<p>This site sets no cookies for analytics and loads no third-party scripts, fonts or trackers. The setup page keeps your GitHub token in the tab's session storage and removes it when the tab closes. Sign-in sets one cookie for up to 10 minutes to bind GitHub's answer to the browser that asked.</p>
+<p>This site sets no cookies for analytics and loads no third-party scripts, fonts or trackers. The setup page keeps your GitHub token in the tab's session storage and removes it when the tab closes. Sign-in sets up to three cookies on the relay's address: one for up to 10 minutes that binds GitHub's answer to the browser that asked, one for up to 10 minutes when an app asks you to confirm its sign-in, and the 90 day one described under <a href="#signin">Signing in</a>.</p>
 
 <h2 id="not">What does not happen</h2>
 <ul>

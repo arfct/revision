@@ -15,6 +15,7 @@ import SwiftUI
 ///   stroke and a redaction), `all`, or `multi` (with REVISION_SCREENS: a pin on the
 ///   first screenshot, a pin and a box on the third, the first selected).
 /// - REVISION_SAMPLE=spoken: a circle, an underline and words said with each, on the Today tab.
+/// - REVISION_SAMPLE=pencil: a hand-drawn circle and arrow on the Today tab, laid out for iPad.
 /// - REVISION_ANY_TOUCH=1: a finger starts feedback by drawing, as Apple Pencil does.
 /// - REVISION_MODE: pins or markup, overriding the relay's settings.
 /// - REVISION_STEP=confirm: opens on the confirmation step.
@@ -157,7 +158,7 @@ enum DebugHooks {
     static func script() -> RevisionDebugScript {
         var script = RevisionDebugScript()
         let sample = env["REVISION_SAMPLE"] ?? ""
-        if sample == "spoken" { speak(&script) } else if !sample.isEmpty { script.draft = draft(sample) }
+        if sample == "spoken" { speak(&script) } else if sample == "pencil" { pencil(&script) } else if !sample.isEmpty { script.draft = draft(sample) }
         script.mode = env["REVISION_MODE"].flatMap(RevisionReviewMode.init(rawValue:))
         if env["REVISION_STEP"] == "confirm" { script.step = .confirm }
         script.message = env["REVISION_MESSAGE"]
@@ -180,6 +181,24 @@ enum DebugHooks {
         script.ink.append((RevisionMarkup(tool: .pen, points: (0...10).map { CGPoint(x: 0.12 + 0.03 * Double($0), y: 0.46) }), 5, 5.8))
         say("and this name is wrong.", at: 6)
         say("overall the list feels slow to open.", at: 14)
+    }
+
+    /// One mark, as a hand draws it: a loop round Lunch that overshoots its start, and an arrow up past the review.
+    static func pencil(_ script: inout RevisionDebugScript) {
+        let loop = (0...44).map { step -> CGPoint in
+            let t = Double(step) / 40, angle = -2.5 + t * 2 * .pi, drift = 1 + 0.10 * t
+            return CGPoint(x: 0.245 + 0.185 * drift * cos(angle) + 0.006 * sin(angle * 3), y: 0.383 + 0.026 * drift * sin(angle))
+        }
+        let shaft = (0...16).map { step -> CGPoint in
+            let t = Double(step) / 16
+            return CGPoint(x: 0.45 + 0.09 * sin(t * .pi * 0.8), y: 0.375 - 0.082 * t)
+        }
+        let tip = shaft[16]
+        let head = [CGPoint(x: tip.x + 0.004, y: tip.y + 0.024), tip, CGPoint(x: tip.x + 0.046, y: tip.y + 0.010)]
+        for (points, start, end) in [(loop, 0.0, 1.0), (shaft, 1.2, 1.6), (head, 1.7, 1.9)] {
+            script.ink.append((RevisionMarkup(tool: .pen, points: points), start, end))
+        }
+        script.spoken = "This should come before the review.".split(separator: " ").enumerated().map { SpokenWord(String($1), start: 0.4 + Double($0) * 0.3, end: 0.68 + Double($0) * 0.3) }
     }
 
     static func draft(_ sample: String) -> RevisionDraft {

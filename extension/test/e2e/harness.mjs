@@ -89,7 +89,7 @@ export async function setUp({ signedIn = true, hosted = true, products = { [PAGE
     channel: "chromium",
     headless: process.env.HEADED ? false : true,
     viewport: { width: 1280, height: 800 },
-    deviceScaleFactor: 1,
+    deviceScaleFactor: Number(process.env.SCALE ?? 1),
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, `--host-resolver-rules=MAP feedback.example.com:80 127.0.0.1:${RELAY_PORT}`],
   });
   let worker = context.serviceWorkers()[0];

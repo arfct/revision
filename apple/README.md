@@ -194,6 +194,7 @@ xcrun simctl spawn $SIM log show --last 1m --info --predicate 'subsystem == "com
 | `REVISION_SIMULATE_SCREENSHOT=1` | Opens it through the screenshot trigger instead. `simctl io screenshot` doesn't post the notification. |
 | `REVISION_SAMPLE` | Preloads comments and drawings. `pins` is a point plus a region, with the region's bubble open and the keyboard up; `pins-collapsed` is the same with both bubbles closed; `markup` is a box, a pen stroke and a redaction; `all` is both; `multi` (with `REVISION_SCREENS`) is a pin on the first screenshot and a pin and a box on the third. |
 | `REVISION_SAMPLE=spoken` | A circle and an underline on the Today tab, with words said during each and after both. |
+| `REVISION_SAMPLE=pencil` | One hand-drawn mark on the Today tab, a circle and an arrow, with words said while drawing. Laid out for an iPad in portrait; the site's iPad picture uses it. |
 | `REVISION_ANY_TOUCH=1` | A finger or the pointer starts feedback by drawing, as Apple Pencil does. The simulator has no Pencil. |
 | `REVISION_MODE` | `pins` or `markup`, instead of asking the relay. |
 | `REVISION_STEP=confirm` | Opens on the confirmation step. |

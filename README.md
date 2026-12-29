@@ -422,7 +422,7 @@ Revision's privacy policy is <https://feedback.artifact.com/privacy>. It says wh
 
 > Feedback sent via this app is handled by [Revision](https://feedback.artifact.com/privacy). Nothing you write or capture is sent until you press send. A report also carries a few details about the app and your device. Revision's privacy policy lists them.
 
-- A policy that says the app collects nothing adds "unless you send feedback", or the same in other words.
+- A policy that says the app collects nothing adds "unless you share via feedback", or the same in other words.
 - A website's policy also says that a script loads from the relay on every visit, before anyone opens feedback.
 - Someone who runs their own relay is responsible for its data. Publish your own policy and link to that, not Artifact's.
 

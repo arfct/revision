@@ -260,7 +260,7 @@ The sender is, in order: a GitHub token in `Authorization` (the login is stored 
 
 The envelope's `id` is the idempotency key. Sending the same report again answers `200` with the first receipt and `replayed: true`; the same id with different content answers `409 id_conflict`. A new report answers `201 { id, number, status, statusUrl, deliveries, replayed }`. `statusUrl` carries the reporter's status token in its fragment; the relay stores only its SHA-256.
 
-Every report is stored in D1 (`migrations/0003_reports.sql`) with its attachments in R2, then sent to the product's `destinations` in order. The first is the primary and runs before the response; the rest run after it. A failed delivery is retried by the 5-minute Cron Trigger after 5, 10, 20, 40 and 80 minutes, 6 attempts in all, and then left `failed`. Attachment bytes are deleted 30 days after the primary delivery succeeded; the envelope stays.
+Every report is stored in D1 (`migrations/0003_reports.sql`) with its attachments in R2, then sent to the product's `destinations` in order. The first is the primary and runs before the response; the rest run after it. A failed delivery is retried by the 5-minute Cron Trigger after 5, 10, 20, 40 and 80 minutes, 6 attempts in all, and then left `failed`. Attachment bytes are deleted 30 days after the report was created, once the primary delivery has succeeded; the envelope stays.
 
 | Adapter | Configuration | What it does |
 | --- | --- | --- |
@@ -415,6 +415,22 @@ The first returns 204 and the second 403. Extra origins match like origins in `P
 ## Android apps
 
 `android/` is the native Android version: the same sheet in Compose and Material 3, the same relay calls and the same fixture rules. A screenshot opens it on Android 14 and up, and apps open it from their own controls with `Revision.present()` or a `FeedbackButton` row. `android/demo` is a sample app. See [android/README.md](android/README.md) for how to add it to an app, its API, the demo's debug hooks and its tests.
+
+## Privacy
+
+Revision's privacy policy is <https://feedback.artifact.com/privacy>. It says what a report contains, where it goes and how long it is kept. An app or site that uses Artifact's hosted relay links to it and does not describe feedback data itself. For the app's policy:
+
+> Feedback sent via this app is handled by [Revision](https://feedback.artifact.com/privacy). Nothing you write or capture is sent until you press send. A report also carries a few details about the app and your device. Revision's privacy policy lists them.
+
+- A policy that says the app collects nothing adds "unless you choose to share something via feedback", or the same in other words.
+- A website's policy also says that a script loads from the relay on every visit, before anyone opens feedback.
+- Someone who runs their own relay is responsible for its data. Publish your own policy and link to that, not Artifact's.
+
+The link does not change the store forms.
+
+- Apple asks for data collected by the app and by code it includes. Optional feedback can go undeclared only if it meets every criterion under ["Optional disclosure"](https://developer.apple.com/app-store/app-privacy-details/). One is that the person's name or account name is prominently shown in the form. An anonymous Revision report shows no name, so don't claim that Revision qualifies.
+- Google Play asks for data that SDKs send off the device. It has no exemption from declaring collection because the person chose to send it. The data can be marked optional ([Data safety](https://support.google.com/googleplay/android-developer/answer/10787469)).
+- The Android library adds the `INTERNET` and `DETECT_SCREEN_CAPTURE` permissions to the app's manifest, so the app can't then say it has no internet permission.
 
 ## Layout
 

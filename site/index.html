@@ -64,14 +64,22 @@
 <div class="strata" aria-hidden="true"><div style="height:29px">01</div><div style="height:36px">02</div><div style="height:43px">03</div><div style="height:50px">04</div><div style="height:57px">05</div><div style="height:64px">06</div><div style="height:71px">07</div><div style="height:78px">08</div><div style="height:85px">09</div><div style="height:92px">10</div><div style="height:99px">11</div><div style="height:106px">12</div><div style="height:113px">13</div><div style="height:120px">14</div><div style="height:127px" class="cur">15</div><div style="height:134px" class="nxt">16</div></div>
 </section></div>
 
+<section class="section story" id="carries"><div class="wrap">
+<div class="tell">
+<h2>A mark carries what you would have typed in chat</h2>
+<p>In chat you have to say which screen, where on it and which version. Here you draw on the problem, and the report carries the screenshot, your numbered comments, the route or page address, the build and the device.</p>
+<p>A pin placed with the Chrome extension also tells the agent which element you mean, by its selector, role and text. In React development builds it adds the component and its source, so an agent can start in the right file.</p>
+</div>
+</div></section>
+
 <section class="section story" id="pen"><div class="wrap">
 <div class="split">
 <div class="tell">
 <h2>Keep the Pencil as your red pen</h2>
 <p>On iPad, Revision can give the Apple Pencil one job: marking changes. Grab it, draw on the screen, and send.</p>
 <p>The first stroke captures the screen and lands on it at full size. One second after the Pencil lifts, the sheet opens on what you drew. You can talk while you draw. Speech is recognized on the device, and no audio is kept or sent.</p>
-<p>Fingers still work the app, and so do Pencil taps and holds. Pencil drags stop scrolling. If your app doesn't use the Pencil itself, the Pencil becomes revision only: a red pen you pick up to make changes.</p>
-<p>It is off by default. One line turns it on:</p>
+<p>If your app doesn't use the Pencil itself, the Pencil becomes revision only: a red pen you pick up to make changes. Dragging it no longer scrolls, but fingers still work the app, and so do Pencil taps and holds.</p>
+<p>The Pencil mode is an iPad extra, and marking works without it on every platform. It is off by default, and one line turns it on:</p>
 <pre><code>Revision.triggers = [.screenshot, .pencil]</code></pre>
 </div>
 <figure class="shot-fig"><img src="/img/ipad-pencil.webp" width="1668" height="1330" loading="lazy" alt="The Revision sheet on an iPad, over a sample app's Today screen with a weather card and a five-item schedule. A red hand-drawn loop surrounds Lunch, and a red arrow curves from it up past Design review. A lime box numbered 1 frames both rows. A close button sits top left and a lime send button top right."><figcaption class="caption">The sheet on iPad over a sample app. Box 1 holds the words spoken while drawing: “This should come before the review.” The stroke and the words were scripted in the simulator, which has no Pencil.</figcaption></figure>
@@ -83,11 +91,11 @@
 <h2>One real run: three marks in, three changes out</h2>
 <p>On December 28, 2026, we marked up Orbit, a sample web app, with the Chrome extension. Claude Code was waiting on the same computer. It picked up the report over MCP and edited the code. From Send to finished edits took 55 seconds in this one run. A script placed the marks.</p>
 </div>
-<figure class="shot-fig"><img src="/img/loop-marked.webp" width="2000" height="1250" loading="lazy" alt="The Chrome extension's Send feedback panel beside a screenshot of Orbit's Projects page. A red circle surrounds the Billing migration card and a red arrow points left to first place. Lime pin 1 sits on the New project button and pin 2 on the Blocked label. The panel lists both comments and the message Blocked projects should come first, above a Send button."><figcaption class="caption">Marked. The circle and arrow go with the message “Blocked projects should come first.” Pin 1: “Nothing happens when I click this.” Pin 2: “Blocked since when? Show the date.”</figcaption></figure>
+<figure class="shot-fig"><img src="/img/loop-marked.webp" width="2000" height="1250" loading="lazy" alt="The Chrome extension's Send feedback panel beside a screenshot of Orbit's Projects page. A red circle surrounds the Billing migration card and a red arrow points left to first place. Lime pin 1 sits on the New project button and pin 2 on the Blocked label. The panel lists both comments and the message Blocked projects should come first, above a Send button."><figcaption class="caption">The circle and arrow go with the message “Blocked projects should come first.” Pin 1 reads “Nothing happens when I click this.” Pin 2 reads “Blocked since when? Show the date.”</figcaption></figure>
 <div class="grid grid--2">
-<figure class="shot-fig"><img src="/img/loop-before.webp" width="1600" height="750" loading="lazy" alt="Orbit's Projects page before the change. Three cards in a row: Website refresh, Mobile onboarding, and Billing migration, labeled Blocked. A search field and a New project button sit above them."><figcaption class="caption">Before. Billing migration is last, and New project does nothing.</figcaption></figure>
-<figure class="shot-fig"><img src="/img/loop-after.webp" width="1600" height="750" loading="lazy" alt="Orbit's Projects page after the change. Billing migration is now the first card, labeled Blocked since Dec 16, 2026. Website refresh and Mobile onboarding follow it."><figcaption class="caption">After. Billing migration is first, with its date.</figcaption></figure>
-<figure class="shot-fig"><img src="/img/loop-form.webp" width="1600" height="750" loading="lazy" alt="A New project form open over Orbit's Projects page, with Name and Summary fields and Cancel and Create project buttons."><figcaption class="caption">After. New project opens a form.</figcaption></figure>
+<figure class="shot-fig"><img src="/img/loop-before.webp" width="1600" height="750" loading="lazy" alt="Orbit's Projects page before the change. Three cards in a row: Website refresh, Mobile onboarding, and Billing migration, labeled Blocked. A search field and a New project button sit above them."><figcaption class="caption">Before the edits, Billing migration is last and New project does nothing.</figcaption></figure>
+<figure class="shot-fig"><img src="/img/loop-after.webp" width="1600" height="750" loading="lazy" alt="Orbit's Projects page after the change. Billing migration is now the first card, labeled Blocked since Dec 16, 2026. Website refresh and Mobile onboarding follow it."><figcaption class="caption">After the edits, Billing migration is first, with its date.</figcaption></figure>
+<figure class="shot-fig"><img src="/img/loop-form.webp" width="1600" height="750" loading="lazy" alt="A New project form open over Orbit's Projects page, with Name and Summary fields and Cancel and Create project buttons."><figcaption class="caption">New project now opens a form.</figcaption></figure>
 <blockquote class="panel reply"><p>“I've made all three changes. I couldn't run the page in a browser, so please reload and check them.”</p><footer class="caption">The start of the agent's reply on the report. It left the edits uncommitted for a person to check.</footer></blockquote>
 </div>
 </div></section>
@@ -95,27 +103,20 @@
 <section class="section story" id="platforms"><div class="wrap">
 <div class="tell">
 <h2>The same sheet on every platform</h2>
-<p>Capture the screen, point at the problem, write a comment or draw, and send. It goes that way on web, iPhone, iPad, Mac and Android, with the same tools: comment, pen, box and redact. Only the way you open the sheet differs.</p>
+<p>Learn the sheet once and you can use it on every platform here. Comment, pen, box and redact work the same way, and only the way you open the sheet differs.</p>
 </div>
 <div class="grid grid--2 plats">
-<div><h3>Web</h3><p>One script tag and one element. Open the sheet from its button or with Command-Shift-2. The Chrome extension marks any web page, including pages without the widget.</p>
+<div><h3>Web</h3><p>Add one script tag and one element to your page. Open the sheet from its button or with Command-Shift-2. The Chrome extension marks any web page, including pages without the widget.</p>
 <figure class="shot-fig"><img src="/img/web-sheet.webp" width="1600" height="1000" loading="lazy" alt="The web sheet, titled Page review, beside a screenshot of Orbit's Projects page. Lime pin 1 sits on the New project button and pin 2 on the Billing migration card. The panel has Comment and Draw tools, the two comments, and a lime Save review button."><figcaption class="caption">The web widget over Orbit. Draw holds the pen, box and redact tools.</figcaption></figure></div>
-<div><h3>Mac</h3><p>The Swift package that runs on iPhone also runs inside your Mac app. Open the sheet from a menu item or a button. It needs macOS 26 or later.</p>
+<div><h3>Mac</h3><p>The Swift package that runs on iPhone also runs inside your Mac app. Open the sheet from a menu item or a button. Your app has to target macOS 26 or later.</p>
 <figure class="shot-fig"><img src="/img/mac-sheet.webp" width="796" height="588" loading="lazy" alt="A Mac window showing the sheet over a notes app. Lime pin 1 sits on the selected note in the sidebar. A lime box numbered 2 frames the note's first paragraph. The toolbar holds comment, pen, box and redact tools."><figcaption class="caption">Revision for Mac, a separate menu bar app that marks other apps' windows. It is in development.</figcaption></figure></div>
-<div class="phone"><div><h3>iPhone and iPad</h3><p>A Swift package. Take a screenshot in the app and the sheet opens. It needs no permissions unless you add speech, which uses the microphone. It needs iOS 26 or later.</p></div>
+<div class="phone"><div><h3>iPhone and iPad</h3><p>A Swift package. Take a screenshot in the app and the sheet opens. People using your app see no permission prompt unless you add speech, which uses the microphone. Your app has to target iOS 26 or later.</p></div>
 <figure class="shot-fig"><img src="/img/iphone-sheet.webp" width="780" height="1696" loading="lazy" alt="The sheet on an iPhone over a sample app's Today screen. Lime pin 1 sits on the weather card. A lime box numbered 2 frames the Design review and Lunch rows. Comment, pen, box and redact tools run along the bottom, with a lime send button at top right."><figcaption class="caption">On iPhone, over a sample app.</figcaption></figure></div>
-<div class="phone"><div><h3>Android</h3><p>A Kotlin library with a Compose sheet, for Android 8 and later. Shake the phone for a feedback button. On Android 14 and later, taking a screenshot in the app opens the sheet.</p></div>
+<div class="phone"><div><h3>Android</h3><p>A Kotlin library with a Compose sheet. On Android 8 and later, shake the phone for a feedback button. On Android 14 and later, taking a screenshot in the app opens the sheet too.</p></div>
 <figure class="shot-fig"><img src="/img/android-sheet.webp" width="780" height="1751" loading="lazy" alt="The sheet on an Android phone over a sample app's Today screen. Lime pin 1 sits on the weather card. A lime box numbered 2 frames the Design review and Lunch rows. Comment, pen, box and redact tools run along the bottom, with a lime Send button at top right."><figcaption class="caption">On Android, over the same sample app.</figcaption></figure></div>
 </div>
 </div></section>
 
-<section class="section story" id="carries"><div class="wrap">
-<div class="tell">
-<h2>A mark carries what you would have typed in chat</h2>
-<p>Each one arrives with the screenshot and your drawing on it, your numbered comments, the route or page address, the build and the device. Nobody has to ask which screen or which version.</p>
-<p>From the Chrome extension, a pin also carries the element's selector, role and text. In React development builds it adds the component and its source, so an agent can start in the right file.</p>
-</div>
-</div></section>
 
 <section class="section story" id="today"><div class="wrap">
 <h2>What works today, and what is in development</h2>
@@ -139,7 +140,7 @@
 <section class="section story" id="start"><div class="wrap">
 <div class="tell">
 <h2>Put it in your app and grab the pen</h2>
-<p>Setup takes one product and one platform at a time.</p>
+<p>Start with one product on one platform. Open it, find something you would change, and draw on it.</p>
 <div class="actions"><a class="btn btn--contained btn--large" href="/setup">Set up your app</a><a class="btn btn--outlined btn--large" href="https://github.com/arfct/revision">Read the code on GitHub</a></div>
 </div>
 </div></section>

@@ -3,7 +3,7 @@
   "instance": "b3f1c2d4-0a6e-4c1b-9f57-2d8e4a6b1c90",
   "relay": {
     "name": "revision-local",
-    "version": "0.1.0"
+    "version": "1.0.0"
   },
   "api": [
     "v2"

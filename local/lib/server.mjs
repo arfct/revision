@@ -12,7 +12,7 @@ import { openPairings } from "./pairings.mjs";
 import { openProjects } from "./projects.mjs";
 import { openReports } from "./reports.mjs";
 
-const VERSION = "0.1.0";
+const VERSION = "1.0.0";
 const MB = 1024 * 1024;
 const STATUSES = ["new", "triaged", "claimed", "fix_proposed", "fixed", "verified", "declined", "duplicate"];
 const AGENT_STATUSES = ["triaged", "fix_proposed", "duplicate", "declined"];

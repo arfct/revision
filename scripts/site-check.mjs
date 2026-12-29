@@ -92,6 +92,7 @@ for (const [p, html] of pages) {
   check(!/Feedback is made by|: Feedback<\/title>/.test(html), `${p} still names the product Feedback`);
 }
 check((pages.get("/") ?? "").includes('<span class="vh">Revision</span>'), "the home wordmark has no text for assistive tech");
+check(/<a class="eyebrow" href="https:\/\/artifact\.com\/" aria-label="Artifact"><svg /.test(pages.get("/") ?? ""), "the home page has no Artifact eyebrow linked to artifact.com");
 for (const file of ["/fonts/archivo-wdth.woff2", "/fonts/martian-mono.woff2", "/favicon.svg", "/icon-180.png", "/img/card.png"]) check((await get(file)).status === 200, `${file} is not served`);
 
 // Copy rules: no em or en dashes on any page.

@@ -58,6 +58,8 @@ The full spec is `docs/brand.md`. The rules the pages follow:
   crosses the word one letter at a time, every 6 seconds. In the nav it is CSS. In the hero
   `site.js` drives it, a tick on the line under the word shows where it is, and it follows
   the pointer. With reduced motion the word rests and only answers the pointer.
+- Eyebrow: ARTIFACT above the hero wordmark is Artifact's shared drawing, not type, and links to
+  artifact.com. It is 13 px high, in ink, and stays the same in every draft.
 - Nothing from Quantum is loaded. The 4 px spacing steps are the only thing kept.
 
 ## How it is served

@@ -73,6 +73,9 @@ strong { font-weight: 700; }
 @media (min-width: 720px) { .hero { margin-top: var(--space-32); --pad: 56px; --fs: min(194px, calc((100vw - 2 * var(--space-48) - 2 * var(--pad) - 2px) / 5.62)); } }
 .label { font-family: var(--mono); font-stretch: 87.5%; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--grey); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; min-height: 48px; }
 .label .r { margin-left: auto; }
+/* The Artifact eyebrow: the shared drawing, the same on every product. The color is on the svg so an earlier draft's link color doesn't reach it. */
+.eyebrow { display: inline-flex; align-items: center; min-height: 32px; }
+.eyebrow svg { display: block; height: 13px; width: auto; color: var(--ink); }
 .extrude { font-size: var(--fs); padding: .3em 0 .19em .15em; white-space: nowrap; line-height: 1; }
 .extrude .w { position: relative; display: inline-block; line-height: 1; color: var(--paper); -webkit-text-stroke: max(1px, .0103em) var(--ink); touch-action: pan-y; }
 .extrude .w i { margin-right: -.035em; }

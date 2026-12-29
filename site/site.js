@@ -248,7 +248,7 @@ function drafts() {
   if (!document.querySelector(".extrude .w")) return;
   const FINAL = 16, STEP = 200;
   const q = (s) => document.querySelector(s);
-  const slot = { tagline: q(".hero .tagline"), pos: q(".hero .pos"), what: q(".hero .what"), first: q(".hero .actions a"), second: q(".hero .actions a + a"), by: q(".hero .label span"), n: q(".hero .label .n") };
+  const slot = { tagline: q(".hero .tagline"), pos: q(".hero .pos"), what: q(".hero .what"), first: q(".hero .actions a"), second: q(".hero .actions a + a"), n: q(".hero .label .n") };
   const last = Object.fromEntries(Object.entries(slot).map(([k, e]) => [k, e.textContent]));
   const strata = [...document.querySelectorAll(".strata div")];
   const filed = "Mark what should change on a running build of your app. Each revision is filed as a GitHub issue with its screenshot, route, build and device.";
@@ -259,7 +259,6 @@ function drafts() {
       : n < 9 ? filed : n < 13 ? `${filed} A coding agent that ships the next draft is in development.` : last.what,
     first: n < 3 ? "Get started" : last.first,
     second: n < 13 ? "Documentation" : last.second,
-    by: last.by,
     n: `Draft ${n} of ${FINAL}`,
   });
   // The wordmark as each draft set it. The pass arrives with draft 16.

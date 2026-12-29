@@ -7,7 +7,7 @@ options:
 settings:
   base:
     DEVELOPMENT_TEAM: TVA9Z8LD95
-    MARKETING_VERSION: "0.1"
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "6.0"
     # The relay these builds use. Override it: xcodebuild REVISION_RELAY=https://review.example.com …

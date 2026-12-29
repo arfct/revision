@@ -18,7 +18,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0"
         // The relay this build uses. Override it: ./gradlew -Prevision.relay=https://review.example.com
         buildConfigField("String", "RELAY_URL", "\"${relay ?: "http://127.0.0.1:8787"}\"")
     }

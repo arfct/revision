@@ -96,6 +96,13 @@
       "shareware": {
         "repo": "arfct/shareware",
         "origins": ["https://shareware.fyi", "https://get.shareware.fyi"]
+      },
+      // Wallpaper on the web, iOS and Android; the apps send no Origin. arfct/wallpaper is
+      // public and a picture of the editor can show someone's photo, so its reports go to a private repo.
+      "wallpaper": {
+        "repo": "arfct/internal",
+        "origins": ["https://wallpaper.fyi"],
+        "surfaces": { "bundleIds": ["com.artifact.wallpaper"], "packages": ["com.artifact.wallpaper"] }
       }
     }
   }

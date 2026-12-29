@@ -43,6 +43,8 @@ The site uses the first.
 
 ### Treatment: Toolpath in lime
 
+On December 28, 2026 Nicholas changed the site's accent from lime to red `#DD4B39`. On the site, read red for lime in the rules below. Ink on red is 4.76 to 1 and red on white is 4.09 to 1. The clients' sheets and the app icons still use lime.
+
 Nicholas chose the original Toolpath board with lime in place of orange, then asked for a pulse in the wordmark, for the line under it to run with the pulse, for both to follow the pointer, and for the board to be cut to what is needed to use the brand.
 
 Files:
@@ -121,10 +123,10 @@ Lime on white has a contrast ratio near 1.2 to 1.
 
 ### On the site
 
-- One scheme, light. The lime rules are written for a light ground (ink edge, ink text on lime), the hero is paper with ink layers, and a dark scheme would need its own rules for all of them. None has been designed, so the site sets `color-scheme: light` and does not follow the system setting.
+- One scheme, light. The red rules are written for a light ground (ink edge, ink text on red), the hero is paper with ink layers, and a dark scheme would need its own rules for all of them. None has been designed, so the site sets `color-scheme: light` and does not follow the system setting.
 - Fonts are in `site/fonts/` with their licence text. `archivo-wdth.woff2` is preloaded because the wordmark uses it. Both faces use `font-display: swap`.
-- Available is an ink chip. In development is a dashed outline. Neither is lime: lime means an open revision or the newest draft, and nothing else.
+- Available is an ink chip. In development is a dashed outline. Neither is red: red means an open revision or the newest draft, and nothing else.
 - The nav wordmark runs the CSS pass. The hero wordmark runs the pass from `site.js` (the block headed "Pass") with the pointer behaviour above. `site/index.html` holds the 16 rows of letters between the `hero:start` and `hero:end` comments; `python3 scripts/site-hero.py` rewrites them.
 - Recording hooks on the home page: `?t=seconds` and `?cursor=x`, read only when present. `window.__rev(t)` and `window.__revHead()` are defined for the recorder.
 - Favicon: the hatched R at draft 15's angle, `site/favicon.svg`.
-- Drafts: the home page keeps its 15 earlier drafts and plays them once at load, draft 1 to draft 16 in 3 s. `site/draft.js` sets draft 1 before first paint. With reduced motion the page opens at draft 16. `?draft=n` holds one. The pointer does not pick drafts; on the hero word it moves the pass only. The styles are the "Drafts" block at the end of `site.css` and the copy is `drafts()` in `site.js`. The earlier drafts are invented for this page and are not the site's history. They break the colour rules above on purpose: draft 10 is lime without its ink edge. The name is Revision in every draft, and the pass runs only in draft 16: arriving there starts it from the left end.
+- Drafts: the home page keeps its 15 earlier drafts and plays them once at load, draft 1 to draft 16 in 3 s. `site/draft.js` sets draft 1 before first paint. With reduced motion the page opens at draft 16. `?draft=n` holds one. The pointer does not pick drafts; on the hero word it moves the pass only. The styles are the "Drafts" block at the end of `site.css` and the copy is `drafts()` in `site.js`. The earlier drafts are invented for this page and are not the site's history. They break the colour rules above on purpose: drafts 7 to 9 are lime, and draft 10 is red without its ink edge. The name is Revision in every draft, and the pass runs only in draft 16: arriving there starts it from the left end.

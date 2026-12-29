@@ -83,7 +83,7 @@ export async function startLocal({ port = 0 } = {}) {
       const nonce = url.searchParams.get("nonce");
       const token = stub.tokens.get(url.searchParams.get("token") ?? "");
       const proof = nonce && token ? createHmac("sha256", sha256("proof:" + token)).update(`${stub.instance}\n${stub.port}\n${nonce}`).digest("hex") : undefined;
-      return [200, { protocol: "revision.local/1", instance: stub.instance, relay: { name: "revision-local", version: "0.1.0" }, api: ["v2"], capabilities: stub.capabilities, proof: stub.impostor ? "0".repeat(64) : proof }];
+      return [200, { protocol: "revision.local/1", instance: stub.instance, relay: { name: "revision-local", version: "1.0.0" }, api: ["v2"], capabilities: stub.capabilities, proof: stub.impostor ? "0".repeat(64) : proof }];
     }
     const json = () => JSON.parse(body.toString() || "{}");
     if (route === "POST /local/v1/pairings") {

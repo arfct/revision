@@ -20,8 +20,17 @@ rewrites it between the `hero:start` and `hero:end` comments.
 
 `site.css` is the one stylesheet and `site.js` the one script. `fonts/` holds Archivo and
 Martian Mono, both under the SIL Open Font License, with the licence texts beside them.
-`favicon.svg` and `icon-180.png` are the hatched R. `img/` holds screenshots of the web
-sheet taken from `npm run demo` by `test/capture-product.mjs`.
+`favicon.svg` and `icon-180.png` are the hatched R. `img/` holds the pictures. Each home page
+picture is a capture of the product, converted to WebP:
+
+- `loop-*.webp`: `test/capture-loop.mjs`, which marks the app in `test/orbit/` with the real
+  extension, sends to the real local relay and waits for Claude Code to edit the code. The text
+  on the page (55 seconds, the agent's reply) comes from the run on December 28, 2026. A new run
+  gives a new time, reply and edit, so change the text with the pictures.
+- `ipad-pencil.webp`: the Apple demo in the iPad simulator with `REVISION_SAMPLE=pencil`.
+- `iphone-sheet.webp`, `android-sheet.webp`: the demo apps with the `pins-collapsed` sample.
+- `web-sheet.webp`: `npm run demo`, by `test/capture-product.mjs`.
+- `mac-sheet.webp`: `apple/FeedbackCapture/screenshots/sheet.png`.
 
 `img/card.png` is the picture a shared link shows. `node scripts/site-card.mjs` renders it
 from the wordmark in `index.html`: run it when the wordmark, tagline or draft number changes.

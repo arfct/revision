@@ -10,7 +10,7 @@ const base = (process.argv[2] ?? "http://127.0.0.1:8804").replace(/\/$/, "");
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), "artifacts");
 mkdirSync(out, { recursive: true });
 const PAGES = [
-  ["home", "/"], ["setup", "/setup"], ["setup-mock", "/setup?mock=1#step=3&platform=web"], ["docs", "/docs"], ["agents", "/agents"], ["download", "/download"],
+  ["home", "/?draft=16"], ["setup", "/setup"], ["setup-mock", "/setup?mock=1#step=3&platform=web"], ["docs", "/docs"], ["agents", "/agents"], ["download", "/download"],
   ["privacy", "/privacy"], ["support", "/support"], ["status", "/r/6f1c2a9e-3b7d-4c55-9a10-2e8f4d1b7c03?mock=1#st_mock"], ["404", "/nope"],
 ];
 const browser = await chromium.launch({ channel: "chrome", headless: true });

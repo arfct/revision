@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Revision: design is never done</title>
-<meta name="description" content="Revision lets anyone mark what should change on a running build of a web, iOS, macOS or Android app. Each revision is filed as a GitHub issue with its screenshot, route, build and device.">
+<meta name="description" content="Draw on a running web, iPhone, iPad, Mac or Android app to file a bug or leave feedback. Each mark carries its screenshot, route, build and device to GitHub or a coding agent.">
 <link rel="canonical" href="https://revision.fyi/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Revision">
 <meta property="og:title" content="Revision: design is never done">
-<meta property="og:description" content="Revision lets anyone mark what should change on a running build of a web, iOS, macOS or Android app. Each revision is filed as a GitHub issue with its screenshot, route, build and device.">
+<meta property="og:description" content="Draw on a running web, iPhone, iPad, Mac or Android app to file a bug or leave feedback. Each mark carries its screenshot, route, build and device to GitHub or a coding agent.">
 <meta property="og:url" content="https://revision.fyi/">
 <meta property="og:image" content="https://revision.fyi/img/card.png">
 <meta property="og:image:type" content="image/png">
@@ -59,64 +59,89 @@
 <div class="path" aria-hidden="true"><i class="tick"></i></div>
 <p class="tagline">Design is never done.</p>
 <p class="pos">Mark up draft 15. Get draft 16.</p>
-<p class="what">Mark what should change on a running build of your app. Today each revision is filed as a GitHub issue with its screenshot, route, build and device. The iterator, a coding agent that ships the next draft, is in development.</p>
-<div class="actions"><a class="btn btn--contained btn--large" href="/setup">Set up a product</a><a class="btn btn--outlined btn--large" href="/docs">Read the docs</a></div>
+<p class="what">Draw on a running app to file a bug or leave feedback, right where you found it. The same sheet opens on web, iPhone, iPad, Mac and Android, and a coding agent can pick up what you send and make the change.</p>
+<div class="actions"><a class="btn btn--contained btn--large" href="/setup">Set up your app</a><a class="btn btn--outlined btn--large" href="#loop">See one real run</a></div>
 <div class="strata" aria-hidden="true"><div style="height:29px">01</div><div style="height:36px">02</div><div style="height:43px">03</div><div style="height:50px">04</div><div style="height:57px">05</div><div style="height:64px">06</div><div style="height:71px">07</div><div style="height:78px">08</div><div style="height:85px">09</div><div style="height:92px">10</div><div style="height:99px">11</div><div style="height:106px">12</div><div style="height:113px">13</div><div style="height:120px">14</div><div style="height:127px" class="cur">15</div><div style="height:134px" class="nxt">16</div></div>
 </section></div>
 
-<section class="section" id="loop"><div class="wrap">
-<h2 class="label">The loop</h2>
-<figure>
-<div class="stage" role="img" aria-label="A drawing of an invented app at draft 15 with three revisions marked on it: 15.1 on a table cell that reads 1/30, with the comment: The sign is wrong. B7 should be minus 1/30. Beside it, a prompt: Draft 16 is ready. Keep or revise again? The cell now reads minus 1/30. Two buttons: Keep, and Revise again.">
-<div class="surface" aria-hidden="true">
-<div class="chrome"><i></i><i></i><i></i><span>engine.example/notes/g</span></div>
-<div class="app">
-<h4><span class="tgt">Note G · Numbers of Bernoulli<i class="ring"></i><b class="tag" style="left:auto; right:-10px"><i>R</i> 15.3</b></span></h4>
-<div class="who">Analytical Engine · draft 15</div>
-<table>
-<tr><th>Index</th><th class="x">Operation cards</th><th class="r">Result</th><th class="x">Status</th></tr>
-<tr><td>B1</td><td class="x">3</td><td class="r">1/6</td><td class="x">Printed</td></tr>
-<tr><td>B3</td><td class="x">9</td><td class="r">−1/30</td><td class="x">Printed</td></tr>
-<tr><td>B5</td><td class="x">17</td><td class="r">1/42</td><td class="x">Printed</td></tr>
-<tr><td>B7</td><td class="x">25</td><td class="r"><span class="tgt">1/30<i class="ring"></i><b class="tag" style="left:calc(100% + 18px); top:3px"><i>R</i> 15.1</b><span class="bub"><small>15.1 · A. Lovelace · td.result</small>The sign is wrong. B7 should be −1/30.</span></span></td><td class="x">Printed</td></tr>
-</table>
-<span class="run tgt">Run the cards<i class="ring"></i><b class="tag"><i>R</i> 15.2</b></span>
+<section class="section story" id="pen"><div class="wrap">
+<div class="split">
+<div class="tell">
+<h2>Keep the Pencil as your red pen</h2>
+<p>On iPad, Revision can give the Apple Pencil one job: marking changes. Grab it, draw on the screen, and send.</p>
+<p>The first stroke captures the screen and lands on it at full size. One second after the Pencil lifts, the sheet opens on what you drew. You can talk while you draw. Speech is recognized on the device, and no audio is kept or sent.</p>
+<p>Fingers still work the app, and so do Pencil taps and holds. Pencil drags stop scrolling. If your app doesn't use the Pencil itself, the Pencil becomes revision only: a red pen you pick up to make changes.</p>
+<p>It is off by default. One line turns it on:</p>
+<pre><code>Revision.triggers = [.screenshot, .pencil]</code></pre>
 </div>
-<div class="ov"></div>
-<div class="tools"><span class="on">Mark</span><span class="send">Send 3 revisions</span></div>
+<figure class="shot-fig"><img src="/img/ipad-pencil.webp" width="1668" height="1330" loading="lazy" alt="The Revision sheet on an iPad, over a sample app's Today screen with a weather card and a five-item schedule. A red hand-drawn loop surrounds Lunch, and a red arrow curves from it up past Design review. A lime box numbered 1 frames both rows. A close button sits top left and a lime send button top right."><figcaption class="caption">The sheet on iPad over a sample app. Box 1 holds the words spoken while drawing: “This should come before the review.” The stroke and the words were scripted in the simulator, which has no Pencil.</figcaption></figure>
 </div>
-<div class="panel prompt" aria-hidden="true">
-<header>D16 · ready</header>
-<div class="in">
-<h3>Draft 16 is ready. Keep or revise again?</h3>
-<p>You made revision 15.1 on draft 15: "The sign is wrong. B7 should be −1/30."</p>
-<div class="ba"><div><small>DRAFT 15</small>1/30</div><div class="to"><small>DRAFT 16</small>−1/30</div></div>
-<div class="acts"><span class="btn btn--contained">Keep</span><span class="btn btn--again">Revise again</span></div>
-</div>
-</div>
-</div>
-<figcaption class="body2 fig-note">A drawing, on an invented app. Ada Lovelace makes three revisions on draft 15. The iterator changes the sign of B7, and draft 16 asks her whether to keep it. Marking and sending work today. The iterator and the prompt are in development.</figcaption>
-</figure>
 </div></section>
 
-<section class="section" id="today"><div class="wrap">
-<h2 class="label">What works today</h2>
+<section class="section story" id="loop"><div class="wrap">
+<div class="tell">
+<h2>One real run: three marks in, three changes out</h2>
+<p>On December 28, 2026, we marked up Orbit, a sample web app, with the Chrome extension. Claude Code was waiting on the same computer. It picked up the report over MCP and edited the code. From Send to finished edits took 55 seconds in this one run. A script placed the marks.</p>
+</div>
+<figure class="shot-fig"><img src="/img/loop-marked.webp" width="2000" height="1250" loading="lazy" alt="The Chrome extension's Send feedback panel beside a screenshot of Orbit's Projects page. A red circle surrounds the Billing migration card and a red arrow points left to first place. Lime pin 1 sits on the New project button and pin 2 on the Blocked label. The panel lists both comments and the message Blocked projects should come first, above a Send button."><figcaption class="caption">Marked. The circle and arrow go with the message “Blocked projects should come first.” Pin 1: “Nothing happens when I click this.” Pin 2: “Blocked since when? Show the date.”</figcaption></figure>
+<div class="grid grid--2">
+<figure class="shot-fig"><img src="/img/loop-before.webp" width="1600" height="750" loading="lazy" alt="Orbit's Projects page before the change. Three cards in a row: Website refresh, Mobile onboarding, and Billing migration, labeled Blocked. A search field and a New project button sit above them."><figcaption class="caption">Before. Billing migration is last, and New project does nothing.</figcaption></figure>
+<figure class="shot-fig"><img src="/img/loop-after.webp" width="1600" height="750" loading="lazy" alt="Orbit's Projects page after the change. Billing migration is now the first card, labeled Blocked since Dec 16, 2026. Website refresh and Mobile onboarding follow it."><figcaption class="caption">After. Billing migration is first, with its date.</figcaption></figure>
+<figure class="shot-fig"><img src="/img/loop-form.webp" width="1600" height="750" loading="lazy" alt="A New project form open over Orbit's Projects page, with Name and Summary fields and Cancel and Create project buttons."><figcaption class="caption">After. New project opens a form.</figcaption></figure>
+<blockquote class="panel reply"><p>“I've made all three changes. I couldn't run the page in a browser, so please reload and check them.”</p><footer class="caption">The start of the agent's reply on the report. It left the edits uncommitted for a person to check.</footer></blockquote>
+</div>
+</div></section>
+
+<section class="section story" id="platforms"><div class="wrap">
+<div class="tell">
+<h2>The same sheet on every platform</h2>
+<p>Capture the screen, point at the problem, write a comment or draw, and send. It goes that way on web, iPhone, iPad, Mac and Android, with the same tools: comment, pen, box and redact. Only the way you open the sheet differs.</p>
+</div>
+<div class="grid grid--2 plats">
+<div><h3>Web</h3><p>One script tag and one element. Open the sheet from its button or with Command-Shift-2. The Chrome extension marks any web page, including pages without the widget.</p>
+<figure class="shot-fig"><img src="/img/web-sheet.webp" width="1600" height="1000" loading="lazy" alt="The web sheet, titled Page review, beside a screenshot of Orbit's Projects page. Lime pin 1 sits on the New project button and pin 2 on the Billing migration card. The panel has Comment and Draw tools, the two comments, and a lime Save review button."><figcaption class="caption">The web widget over Orbit. Draw holds the pen, box and redact tools.</figcaption></figure></div>
+<div><h3>Mac</h3><p>The Swift package that runs on iPhone also runs inside your Mac app. Open the sheet from a menu item or a button. It needs macOS 26 or later.</p>
+<figure class="shot-fig"><img src="/img/mac-sheet.webp" width="796" height="588" loading="lazy" alt="A Mac window showing the sheet over a notes app. Lime pin 1 sits on the selected note in the sidebar. A lime box numbered 2 frames the note's first paragraph. The toolbar holds comment, pen, box and redact tools."><figcaption class="caption">Revision for Mac, a separate menu bar app that marks other apps' windows. It is in development.</figcaption></figure></div>
+<div class="phone"><div><h3>iPhone and iPad</h3><p>A Swift package. Take a screenshot in the app and the sheet opens. It needs no permissions unless you add speech, which uses the microphone. It needs iOS 26 or later.</p></div>
+<figure class="shot-fig"><img src="/img/iphone-sheet.webp" width="780" height="1696" loading="lazy" alt="The sheet on an iPhone over a sample app's Today screen. Lime pin 1 sits on the weather card. A lime box numbered 2 frames the Design review and Lunch rows. Comment, pen, box and redact tools run along the bottom, with a lime send button at top right."><figcaption class="caption">On iPhone, over a sample app.</figcaption></figure></div>
+<div class="phone"><div><h3>Android</h3><p>A Kotlin library with a Compose sheet, for Android 8 and later. Shake the phone for a feedback button. On Android 14 and later, taking a screenshot in the app opens the sheet.</p></div>
+<figure class="shot-fig"><img src="/img/android-sheet.webp" width="780" height="1751" loading="lazy" alt="The sheet on an Android phone over a sample app's Today screen. Lime pin 1 sits on the weather card. A lime box numbered 2 frames the Design review and Lunch rows. Comment, pen, box and redact tools run along the bottom, with a lime Send button at top right."><figcaption class="caption">On Android, over the same sample app.</figcaption></figure></div>
+</div>
+</div></section>
+
+<section class="section story" id="carries"><div class="wrap">
+<div class="tell">
+<h2>A mark carries what you would have typed in chat</h2>
+<p>Each one arrives with the screenshot and your drawing on it, your numbered comments, the route or page address, the build and the device. Nobody has to ask which screen or which version.</p>
+<p>From the Chrome extension, a pin also carries the element's selector, role and text. In React development builds it adds the component and its source, so an agent can start in the right file.</p>
+</div>
+</div></section>
+
+<section class="section story" id="today"><div class="wrap">
+<h2>What works today, and what is in development</h2>
 <div class="today">
 <div class="panel"><span class="chip chip--live">Available</span>
 <ul>
-<li><b>Web widget.</b> One script tag and one element. The sheet captures the page, and the author pins numbered comments to the picture. <a href="/setup#step=3&platform=web">Set up</a></li>
-<li><b>iOS and macOS kit.</b> Revision, a Swift package. On iOS the sheet opens after a screenshot. It needs no permissions. <a href="/setup#step=3&platform=ios">Set up</a></li>
-<li><b>Android kit.</b> A Kotlin library with a Compose sheet. It copies the app's own window. <a href="/setup#step=3&platform=android">Set up</a></li>
-<li><b>Relay.</b> One Cloudflare Worker. It files each revision as an issue in the product's GitHub repo, under the author's name when they are signed in. <a href="https://github.com/arfct/revision/blob/main/deploy/README.md">Host your own</a></li>
+<li><b>Web, Apple and Android kits.</b> Set up for <a href="/setup#step=3&platform=web">web</a>, <a href="/setup#step=3&platform=ios">iOS and macOS</a> or <a href="/setup#step=3&platform=android">Android</a>.</li>
+<li><b>Hosted relay.</b> It files each report as an issue in your product's GitHub repo, where any agent that reads issues can take it. You can also <a href="https://github.com/arfct/revision/blob/main/deploy/README.md">host your own</a>.</li>
+<li><b>Local relay.</b> It hands reports to a coding agent on the same computer over MCP. <a href="https://github.com/arfct/revision/blob/main/docs/protocols/local-agent.md">Run it from source</a>.</li>
+<li><b>Chrome extension.</b> It has no store listing yet. <a href="https://github.com/arfct/revision/blob/main/extension/README.md">Build it and load it unpacked</a>.</li>
 </ul></div>
 <div class="panel"><span class="chip chip--dev">In development</span>
 <ul>
-<li><b>Iterator.</b> The relay stores every revision and serves it to a coding agent over MCP and as Markdown, with the selector under each pin. <a href="/agents">Agents</a></li>
-<li><b>Keep or revise again.</b> When a draft contains a change, the author of the revision gets a link to that draft and the two answers. Revise again sends it back with their note.</li>
-<li><b>Capture clients.</b> A Chrome extension, a macOS menu bar app and an Android app mark surfaces that no kit is built into. <a href="/download">What each asks for</a></li>
+<li><b>Agents on the hosted relay.</b> An agent on any computer reads reports over MCP. <a href="/agents">The plan for agents</a></li>
+<li><b>Keep or revise again.</b> When a new draft has your change, you get a link to it and two answers. Revise again sends it back with your note.</li>
+<li><b>Capture apps.</b> A Mac menu bar app and an Android app mark other apps' screens. <a href="/download">What each asks for</a></li>
 </ul></div>
 </div>
-<figure class="shot-fig"><img src="/img/sheet-desktop.png" width="2560" height="1600" loading="lazy" alt="The web sheet open over a sample projects page. Two numbered pins sit on the screenshot: one on the New project button, one on a Blocked label. The comments are listed on the right above a Save review button."><figcaption class="caption">The web sheet as it ships today, from <code>npm run demo</code> over the repo's sample app. It does not use the Revision look yet.</figcaption></figure>
+</div></section>
+
+<section class="section story" id="start"><div class="wrap">
+<div class="tell">
+<h2>Put it in your app and grab the pen</h2>
+<p>Setup takes one product and one platform at a time.</p>
+<div class="actions"><a class="btn btn--contained btn--large" href="/setup">Set up your app</a><a class="btn btn--outlined btn--large" href="https://github.com/arfct/revision">Read the code on GitHub</a></div>
+</div>
 </div></section>
 </main>
 <footer class="footer"><div class="wrap">

@@ -65,7 +65,7 @@ object Revision {
 
     /**
      * The accent the sheet's markers and filled buttons take, and the colour drawn on it.
-     * Defaults to Revision lime and ink. A change redraws anything on screen.
+     * Defaults to Revision red and ink. A change redraws anything on screen.
      */
     var theme: RevisionTheme by mutableStateOf(RevisionTheme())
 

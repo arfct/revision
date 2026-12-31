@@ -390,14 +390,16 @@ struct RevisionEditView: View {
         }
         #endif
         ToolbarItem(placement: .confirmationAction) {
-            Button("Send", systemImage: "paperplane") {
+            Button {
                 collapse()
                 model.goToConfirm()
+            } label: {
+                // The glass style ignores a colour set on the button itself.
+                Label("Send", systemImage: "paperplane").foregroundStyle(Color.revisionOnAccent)
             }
             .disabled(model.preparing)
             .buttonStyle(.glassProminent)
             .tint(.revisionAccent)
-            .foregroundStyle(Color.revisionOnAccent)
         }
         ToolbarItemGroup(placement: Self.toolsPlacement) {
             toolButton(.comment, symbol: "text.bubble", label: "Comment")

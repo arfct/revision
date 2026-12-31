@@ -64,7 +64,8 @@ const INK = "#ff3b30";
 // their text and edge. A page sets --revision-accent and --revision-on-accent on the widget or any ancestor.
 // The defaults are Revision red and ink. A page may set an accent too light to read on white, so every accent
 // fill keeps an on-accent edge.
-const NOTE = "#dd4b39";
+const NOTE = "#ff3e2f";
+const NOTE_P3 = "color(display-p3 0.9248 0.3131 0.238)";
 const NOTE_EDGE = "#0b0d12";
 // A press that moves less than this many CSS pixels is a tap, not a drag.
 const TAP_SLOP = 8;
@@ -112,6 +113,7 @@ function absorbSignIn() {
 
 const STYLE = `
 :host { --fb-bg: #fff; --fb-fg: #1d1d1f; --fb-muted: #6e6e73; --fb-line: #d2d2d7; --fb-radius: 14px; --fb-note: var(--revision-accent, ${NOTE}); --fb-note-edge: var(--revision-on-accent, ${NOTE_EDGE}); }
+@supports (color: color(display-p3 0 0 0)) { :host { --fb-note: var(--revision-accent, ${NOTE_P3}); } }
 :host([data-feedback-page-theme="light"]) { --fb-bg: #1c1c1e; --fb-fg: #f5f5f7; --fb-muted: #ababaf; --fb-line: #48484b; --fb-stage: #27282b; color-scheme: dark; }
 :host([data-feedback-page-theme="dark"]) { --fb-stage: #e9e9ed; color-scheme: light; }
 dialog { box-sizing: border-box; width: min(560px, 100vw - 32px); max-height: calc(100svh - 32px); padding: 0; border: none; border-radius: var(--fb-radius);

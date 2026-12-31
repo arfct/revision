@@ -1,6 +1,7 @@
 package com.artifact.revision
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 
 /**
  * The sheet's two theme colours. [accent] fills comment markers, the Send and Done buttons,
@@ -16,8 +17,8 @@ import androidx.compose.ui.graphics.Color
  * The pen and the box stay red: they are saved into the filed screenshot.
  */
 data class RevisionTheme(
-    /** Defaults to Revision red `#dd4b39`. */
-    val accent: Color = Color(0xFFDD4B39),
+    /** Defaults to Revision red, Display P3 0.9248 0.3131 0.238 (`#ff3e2f` in sRGB). */
+    val accent: Color = Color(0.9248f, 0.3131f, 0.238f, colorSpace = ColorSpaces.DisplayP3),
     /** Defaults to Revision ink `#0b0d12`. */
     val onAccent: Color = Color(0xFF0B0D12),
 )

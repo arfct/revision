@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 const app = new URL("../../apple/FeedbackCapture/", import.meta.url);
 const svg = (/** @type {string} */ path) => readFileSync(new URL(path, app), "utf8").replace(/ width="\d+" height="\d+"/, "");
 const striped = svg("AppIcon.icon/Assets/R.svg");
-const solid = svg("Assets.xcassets/MenuBarIcon.imageset/R.svg").replace("<path ", '<path fill="#DD4B39" ');
+const solid = svg("Assets.xcassets/MenuBarIcon.imageset/R.svg").replace("<path ", '<path fill="#FF3E2F" ');
 
 const browser = await chromium.launch();
 for (const size of [16, 32, 48, 128]) {

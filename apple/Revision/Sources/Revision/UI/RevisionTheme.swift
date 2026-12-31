@@ -15,9 +15,9 @@ public struct RevisionTheme: Sendable {
     public var accent: Color
     public var onAccent: Color
 
-    /// Defaults to Revision red `#dd4b39` and ink `#0b0d12`.
+    /// Defaults to Revision red, Display P3 0.9248 0.3131 0.238 (`#ff3e2f` in sRGB), and ink `#0b0d12`.
     public init(
-        accent: Color = Color(.sRGB, red: 0xdd / 255, green: 0x4b / 255, blue: 0x39 / 255),
+        accent: Color = Color(.displayP3, red: 0.9248, green: 0.3131, blue: 0.238),
         onAccent: Color = Color(.sRGB, red: 0x0b / 255, green: 0x0d / 255, blue: 0x12 / 255)
     ) {
         self.accent = accent

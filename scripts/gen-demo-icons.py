@@ -24,7 +24,9 @@ from shapely.geometry import LineString, MultiPolygon, Polygon, box
 from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parent.parent
-RED, INK = "#DD4B39", "#0B0D12"
+RED, INK = "#FF3E2F", "#0B0D12"
+# Euclid red-600 (arfct/quantum) as Display P3. The hex is the same colour, for formats that take only sRGB.
+P3 = {RED: "display-p3:0.92480,0.31310,0.23800,1.00000"}
 # Archivo 900, width 125, 98 px, on the brand's 120 px tile.
 R = ("M21.045 95V27.576H79.453Q86.999 27.576 92.046 30.712Q97.093 33.848 99.641 38.944Q102.189 44.04 102.189 49.92"
      "Q102.189 56.682 99.2 61.925Q96.211 67.168 90.429 70.304L103.757 95H76.415L66.223 73.93H45.251V95Z"
@@ -78,8 +80,8 @@ def write(file, text):
     print(file.relative_to(ROOT))
 
 
-def srgb(colour):
-    return "srgb:" + ",".join(f"{int(colour[i:i + 2], 16) / 255:.5f}" for i in (1, 3, 5)) + ",1.00000"
+def solid(colour):
+    return P3.get(colour) or "srgb:" + ",".join(f"{int(colour[i:i + 2], 16) / 255:.5f}" for i in (1, 3, 5)) + ",1.00000"
 
 
 def apple(app, fg, bg):
@@ -88,9 +90,9 @@ def apple(app, fg, bg):
     write(icon / "Assets" / "R.svg", f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><path fill="{fg}" fill-rule="evenodd" d="{d}"/></svg>\n')
     write(icon / "icon.json", json.dumps({
         # Without these, dark mode swaps the ground for black and tinted mode dims an ink R to nothing.
-        "fill-specializations": [{"value": {"solid": srgb(bg)}}, {"appearance": "dark", "value": {"solid": srgb(bg)}}],
+        "fill-specializations": [{"value": {"solid": solid(bg)}}, {"appearance": "dark", "value": {"solid": solid(bg)}}],
         "groups": [{
-            "layers": [{"fill-specializations": [{"appearance": "tinted", "value": {"solid": srgb("#FFFFFF")}}], "glass": False, "image-name": "R.svg", "name": "R"}],
+            "layers": [{"fill-specializations": [{"value": {"solid": solid(fg)}}, {"appearance": "tinted", "value": {"solid": solid("#FFFFFF")}}], "glass": False, "image-name": "R.svg", "name": "R"}],
             "shadow": {"kind": "none", "opacity": 0.5},
             "translucency": {"enabled": False, "value": 0.5},
         }],

@@ -5,6 +5,7 @@ import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { inflateSync } from "node:zlib";
 import { ARTIFACTS, LOCAL_PORT, OVERLAY, PAGES, RECORDED, RELAY, inOverlay, setUp } from "./harness.mjs";
 import { candidate, project } from "../stub-local.mjs";
 import { STUB_TOKEN, validator } from "../stub-relay.mjs";
@@ -77,6 +78,68 @@ test("with no relay set up, Copy image and Save to file work and Send does not",
   assert.match(download.suggestedFilename(), /^revision-localhost-[\d-]+\.png$/);
   await download.saveAs(join(ARTIFACTS, "saved-file.png"));
   assert.equal(readFileSync(join(ARTIFACTS, "saved-file.png")).subarray(1, 4).toString(), "PNG");
+  assert.equal(env.local.log.length + env.stub.reports.length, 0, "no request was made");
+  await page.close();
+});
+
+/** A PDF's streams, unpacked, after checking that its table points at every object. @param {Buffer} file */
+function pdfStreams(file) {
+  const text = file.toString("latin1");
+  assert.ok(text.startsWith("%PDF-1.7\n") && text.endsWith("%%EOF\n"));
+  const table = text.slice(Number(text.match(/startxref\n(\d+)\n%%EOF\n$/)?.[1]));
+  const offsets = [...table.matchAll(/^(\d{10}) 00000 n $/gm)].map((m) => Number(m[1]));
+  assert.ok(offsets.length > 5);
+  return offsets.flatMap((at, i) => {
+    assert.ok(text.startsWith(`${i + 1} 0 obj\n`, at), `object ${i + 1} is where the table says`);
+    const [head] = text.slice(at, at + 1000).split("stream\n");
+    const length = Number(head.match(/\/Length (\d+) >>\n$/)?.[1]);
+    if (!length) return [];
+    const start = at + head.length + "stream\n".length;
+    return [{ head, data: inflateSync(file.subarray(start, start + length)) }];
+  });
+}
+
+/** What a person would copy from the PDF, one line for each line of text. @param {ReturnType<typeof pdfStreams>} streams */
+function pdfText(streams) {
+  const map = streams.find((s) => s.data.includes("beginbfchar"))?.data.toString("latin1") ?? "";
+  const chars = new Map([...map.matchAll(/^<([0-9a-f]{4})> <([0-9a-f]+)>$/gm)].map((m) => [m[1], Buffer.from(m[2], "hex").swap16().toString("utf16le")]));
+  return streams.filter((s) => s.data.includes("BT 3 Tr")).map((s) =>
+    [...s.data.toString("latin1").matchAll(/<([0-9a-f]+)> Tj/g)].map((m) => (m[1].match(/.{4}/g) ?? []).map((code) => chars.get(code)).join("")));
+}
+
+test("a PDF has the message, every screenshot and every comment, and makes no request", async () => {
+  await settings(alone);
+  const page = await openOn("/form.html?token=secret-token");
+  await page.mouse.click(300, 300);
+  await inOverlay(page, "#fb-note").fill("Say which name was taken.");
+  await page.keyboard.press("Escape");
+  await inOverlay(page, "#fb-message").fill("The form doesn't say what to change.\n\n保存ボタンが押せません 🎯");
+  await inOverlay(page, '[data-action="add"]').click();
+  await inOverlay(page, '[data-action="capture-again"]').click();
+  await inOverlay(page, ".thumb").nth(1).waitFor();
+  await inOverlay(page, "canvas").waitFor();
+  await page.mouse.move(400, 200);
+  await page.mouse.down();
+  await page.mouse.move(700, 400, { steps: 4 });
+  await page.mouse.up();
+  await inOverlay(page, "#fb-note").fill("This area is empty.");
+  await page.keyboard.press("Escape");
+  await shot(page, "pdf");
+  const waiting = page.waitForEvent("download");
+  await inOverlay(page, '[data-action="save-pdf"]').click();
+  const download = await waiting;
+  assert.match(download.suggestedFilename(), /^revision-localhost-[\d-]+\.pdf$/);
+  await inOverlay(page, ".status").getByText("Saved to your downloads.").waitFor();
+  const path = join(ARTIFACTS, "saved-file.pdf");
+  await download.saveAs(path);
+  const streams = pdfStreams(readFileSync(path));
+  const [first, second, ...rest] = pdfText(streams);
+  assert.equal(rest.length, 0, "a page for each screenshot");
+  assert.ok(first.includes(`${PAGES}/form.html`), "the address has no query");
+  assert.ok(!first.join().includes("secret-token"));
+  for (const line of ["The form doesn't say what to change.", "保存ボタンが押せません 🎯", "1.", "Say which name was taken."]) assert.ok(first.includes(line), line);
+  assert.deepEqual(second, ["2.", "This area is empty."]);
+  assert.equal(streams.filter((s) => s.head.includes("/Width 1280 /Height 800")).length, 2, "both screenshots at full size");
   assert.equal(env.local.log.length + env.stub.reports.length, 0, "no request was made");
   await page.close();
 });

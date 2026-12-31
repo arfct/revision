@@ -169,12 +169,14 @@ class RevisionReportOptions(
     }
 }
 
-/** What a local destination does with the finished images, drawings included. Both throw when they can't. */
+/** What a local destination does with the finished images, drawings included, or the PDF. Each throws when it can't. */
 class LocalDelivery(
     /** Opens the system share sheet. */
     val share: suspend (List<RevisionImage>) -> Unit,
     /** Saves every image and returns the folder's name, such as `Pictures/Feedback`. */
     val saveToPhotos: suspend (List<RevisionImage>) -> String,
+    /** Opens the system share sheet on the report as a PDF. */
+    val sharePdf: suspend (ByteArray) -> Unit,
 )
 
 /** The finished step after a local destination. */
@@ -183,6 +185,12 @@ internal data class LocalResult(val title: String, val detail: String, /** Nothi
         fun shared(count: Int) = LocalResult(
             "Share sheet opened.",
             "${if (count == 1) "The image was" else "$count images were"} handed to the share sheet. Android doesn't say whether you shared ${if (count == 1) "it" else "them"}.",
+            canReturn = true,
+        )
+
+        val pdfShared = LocalResult(
+            "Share sheet opened.",
+            "The PDF was handed to the share sheet. Android doesn't say whether you shared it.",
             canReturn = true,
         )
 

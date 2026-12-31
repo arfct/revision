@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import PDFKit
 import Foundation
 import Testing
 @testable import Revision
@@ -22,6 +23,8 @@ import Testing
         var delivered: [ReportDestination] = []
         var submitted: [RevisionSubmission] = []
         var saveResult: [URL]?
+        var pdfs: [(data: Data, name: String)] = []
+        var shareResult: String?
     }
 
     static let notes = ReportedApp(bundleId: "com.example.notes", name: "Notes Example", version: "2.3.1", build: "418", windowTitle: "All notes")
@@ -39,7 +42,7 @@ import Testing
             relay: RevisionRelay(product: "feedback", baseURL: relayURL, transport: stub),
             detected: detected,
             others: [Self.orrery, Self.notes],
-            local: LocalDelivery(copy: { log.copied.append($0); return true }, save: { images, _ in log.saved.append(images); return log.saveResult }),
+            local: LocalDelivery(copy: { log.copied.append($0); return true }, save: { images, _ in log.saved.append(images); return log.saveResult }, sharePDF: { log.pdfs.append(($0, $1)); return log.shareResult }, savePDF: { log.pdfs.append(($0, $1)); return log.saveResult?.first }),
             remembered: { remembered[$0?.bundleId ?? "none"] },
             onDelivered: { log.delivered.append($1) }
         )
@@ -204,6 +207,72 @@ import Testing
         await model.send()
         #expect(model.step == .finished(LocalResult(title: "Saved.", detail: "a.png")))
         #expect(stub.sent.isEmpty)
+    }
+
+    @Test func aPDFHasTheWholeReportAndMakesNoRequest() async throws {
+        let stub = StubTransport([]), log = Log()
+        let options = options(stub, log: log, remembered: ["com.example.notes": .sharePDF])
+        let model = model(options, stub: stub, log: log, screens: 2)
+        model.draft.message = "Whole screen message"
+        model.draft.tap(x: 0.5, y: 0.5)
+        model.draft.focusedText = "First pin"
+        let moved = model.draft.select(page: 1)
+        #expect(moved)
+        model.draft.drag(from: CGPoint(x: 0.1, y: 0.1), to: CGPoint(x: 0.6, y: 0.6))
+        model.draft.focusedText = "第二のコメント"
+        model.goToConfirm()
+        #expect(model.sendTitle == "Share")
+        #expect(model.canSend)
+        // Cancelled in the share menu: nothing is lost.
+        await model.send()
+        #expect(model.step == .confirm)
+        #expect(model.tray.count == 2)
+        #expect(log.delivered.isEmpty)
+        log.shareResult = "Mail"
+        await model.send()
+        #expect(model.step == .finished(.shared("Mail")))
+        #expect(log.delivered == [.sharePDF])
+        #expect(stub.sent.isEmpty && log.submitted.isEmpty)
+        let pdf = try #require(log.pdfs.last)
+        #expect(pdf.name.hasPrefix("Notes Example 20"))
+        let document = try #require(PDFDocument(data: pdf.data))
+        #expect(document.pageCount == 2)
+        let first = try #require(document.page(at: 0)?.string), second = try #require(document.page(at: 1)?.string)
+        for text in ["Notes Example", "Version 2.3.1 (418)", "Whole screen message", "First pin"] { #expect(first.contains(text)) }
+        #expect(second.contains("第二のコメント") && second.contains("2"))
+    }
+
+    @Test func savingAPDFTakesOneFile() async {
+        let stub = StubTransport([]), log = Log()
+        let options = options(stub, log: log, remembered: ["com.example.notes": .savePDF])
+        let model = model(options, stub: stub, log: log, screens: 2)
+        #expect(model.sendTitle == "Save")
+        log.saveResult = [URL(fileURLWithPath: "/tmp/a.pdf")]
+        await model.send()
+        #expect(model.step == .finished(LocalResult(title: "Saved.", detail: "a.pdf")))
+        #expect(log.saved.isEmpty && stub.sent.isEmpty)
+    }
+
+    @Test func aLongReportRunsOverSeveralPages() throws {
+        let image = try #require(RevisionImageEncoder.encode(Self.image().bitmap!, markup: []))
+        let long = (1...400).map { "word\($0)" }.joined(separator: " ")
+        let comments = (1...8).map { ReportPDF.Comment(number: $0, comment: RevisionComment(x: 1, y: 0, text: "\(long) end\($0)")) }
+        let data = try #require(ReportPDF(title: "Long", details: [], message: long, screenshots: [.init(image: image, scale: 1, comments: comments)]).data())
+        let document = try #require(PDFDocument(data: data))
+        #expect(document.pageCount > 2)
+        let text = try #require(document.string)
+        for n in 1...8 { #expect(text.contains("end\(n)")) }
+    }
+
+    @Test func aSharedCopyIsKeptForADay() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = try SharePicker.file(Data([1]), name: "N", in: root)
+        let second = try SharePicker.file(Data([2]), name: "N", in: root)
+        #expect(first != second && first.lastPathComponent == "N.pdf")
+        #expect(FileManager.default.fileExists(atPath: first.path))
+        _ = try SharePicker.file(Data([3]), name: "N", in: root, now: Date().addingTimeInterval(90_000))
+        #expect(!FileManager.default.fileExists(atPath: first.path))
     }
 
     @Test func savingSeveralImagesNeverReplacesAFile() throws {

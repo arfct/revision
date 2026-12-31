@@ -282,7 +282,7 @@ The send step offers, for the detected thing:
 - **Local agent:** a registered project, shown with whether an agent is listening.
 - **Hosted:** a product on the signed-in relay, and one of its adapters when it has several, as today.
 - **Both:** the hosted row has "Also send to the local agent", or the local row has "Also send to menagerie".
-- **Copy image, Save to file:** unchanged.
+- **Copy image, Save to file, Share as PDF, Save as PDF:** need no relay.
 
 **Both is two sends of one report.** The client posts the envelope to each relay with the same `id`. Each relay stores it and answers with its own receipt. The envelopes differ in two places only: `product` (the local project id, or the hosted product name) and `context.x-local`, which the client must remove before sending to a hosted relay. After the hosted receipt, the client should add the issue's address to the local report with a `link` event, so the agent can find it.
 

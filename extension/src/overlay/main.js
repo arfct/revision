@@ -10,6 +10,7 @@ import { collectContext, pageHints } from "../lib/context.js";
 import { partner } from "../lib/detect.js";
 import { originPattern } from "../lib/net.js";
 import { MAX_ANNOTATIONS, MAX_ANNOTATION_CHARS, MAX_SCREENSHOTS, pageBlocks } from "../lib/envelope.js";
+import { reportPdf } from "../lib/pdf.js";
 import { pageTheme } from "../../../client/page-theme.js";
 import { INK, NOTE, NOTE_EDGE, STYLE } from "./style.js";
 
@@ -101,6 +102,10 @@ const TEMPLATE = `
     <div class="row exports">
       <button type="button" data-action="copy">Copy image</button>
       <button type="button" data-action="save">Save to file</button>
+    </div>
+    <div class="row exports">
+      <button type="button" data-action="share-pdf" hidden>Share as PDF</button>
+      <button type="button" data-action="save-pdf">Save as PDF</button>
     </div>
     <div class="sender"></div>
   </div>
@@ -803,12 +808,76 @@ class Overlay {
     }
   }
 
-  async save() {
-    const url = URL.createObjectURL(await this.exportImage());
+  /** @param {string} extension */
+  fileName(extension) {
     const time = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-    h("a", { href: url, download: `revision-${location.hostname}-${time}.png` }).click();
+    return `revision-${location.hostname}-${time}.${extension}`;
+  }
+
+  /** @param {Blob} blob @param {string} name */
+  download(blob, name) {
+    const url = URL.createObjectURL(blob);
+    h("a", { href: url, download: name }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
     this.setStatus("Saved to your downloads.");
+  }
+
+  async save() {
+    this.download(await this.exportImage(), this.fileName("png"));
+  }
+
+  /** The whole report: the message, and every screenshot with its comments. */
+  async exportPdf() {
+    this.closeEditor(true);
+    const { page, app } = this.context;
+    const { origin, pathname } = new URL(page.url);
+    const numbered = this.notes.map((note, i) => ({ ...note, text: note.text || "No text", number: i + 1 }));
+    const blob = await reportPdf({
+      title: page.title || location.hostname,
+      details: [
+        // Without the query, which can hold a token: a PDF goes on to other people.
+        origin === "null" ? "" : origin + pathname,
+        app?.version ? `Version ${app.version}` : "",
+        new Date(this.shots[0].capturedAt).toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" }),
+      ].filter(Boolean),
+      message: /** @type {HTMLTextAreaElement} */ (this.$("#fb-message")).value,
+      screenshots: this.shots.map((shot, i) => {
+        const canvas = new OffscreenCanvas(shot.width, shot.height);
+        this.redraw(/** @type {OffscreenCanvasRenderingContext2D} */ (canvas.getContext("2d")), shot);
+        return { canvas, scale: shot.scale, comments: numbered.filter((note) => note.shot === i) };
+      }),
+    });
+    return new File([blob], this.fileName("pdf"), { type: "application/pdf" });
+  }
+
+  async savePdf() {
+    this.setStatus("Making the PDF…");
+    try {
+      const file = await this.exportPdf();
+      this.download(file, file.name);
+    } catch (e) {
+      this.setStatus("The PDF could not be made: " + /** @type {Error} */ (e).message, true);
+    }
+  }
+
+  async sharePdf() {
+    this.setStatus("Making the PDF…");
+    /** @type {File} */
+    let file;
+    try {
+      file = await this.exportPdf();
+    } catch (e) {
+      return this.setStatus("The PDF could not be made: " + /** @type {Error} */ (e).message, true);
+    }
+    try {
+      await navigator.share({ files: [file] });
+      this.setStatus("Shared.");
+    } catch (e) {
+      // Closing the system's share menu is not a problem. Anything else is a refusal by the page or the system.
+      if (/** @type {Error} */ (e).name === "AbortError") return this.setStatus("");
+      this.download(file, file.name);
+      this.setStatus("The share menu could not be opened. The PDF is in your downloads.", true);
+    }
   }
 
   async send() {
@@ -893,6 +962,8 @@ class Overlay {
   // ---- events
 
   bind() {
+    // Not on http pages, and not on every system.
+    this.$('[data-action="share-pdf"]').hidden = !navigator.canShare?.({ files: [new File([], "report.pdf", { type: "application/pdf" })] });
     const canvas = this.canvas;
     canvas.addEventListener("pointerdown", (e) => this.pointerDown(e));
     canvas.addEventListener("pointermove", (e) => this.pointerMove(e));
@@ -919,6 +990,8 @@ class Overlay {
         case "send": void this.send(); break;
         case "copy": void this.copy(); break;
         case "save": void this.save(); break;
+        case "share-pdf": void this.sharePdf(); break;
+        case "save-pdf": void this.savePdf(); break;
         case "edit": this.$(".done").hidden = true; this.$(".compose").hidden = false; break;
         case "capture-again": void this.captureAgain(); break;
         case "back": this.comeBack(); break;

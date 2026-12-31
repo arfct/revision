@@ -34,7 +34,7 @@ struct RevisionConfirmView: View {
                             .task(id: "\(options.destination?.product ?? "") \(model.login ?? "")") { await model.loadDestination() }
                             .onChange(of: options.destination) { model.error = nil }
                     }
-                    if isLocal { localNote } else { message }
+                    if isLocal, !isPDF { localNote } else { message }
                     sender
                 }
                 .padding(.horizontal, 20)
@@ -74,7 +74,9 @@ struct RevisionConfirmView: View {
 
     var isLocal: Bool { model.options?.destination?.isLocal == true }
 
-    /// A local destination takes the picture alone, so anything written stays behind.
+    var isPDF: Bool { model.options?.destination?.isPDF == true }
+
+    /// A local destination other than a PDF takes the picture alone, so anything written stays behind.
     @ViewBuilder
     var localNote: some View {
         if draft.hasContent {
@@ -193,7 +195,7 @@ struct RevisionConfirmView: View {
                     .buttonStyle(.bordered)
                     Text(model.options == nil
                         ? "Replies reach you through GitHub only when you're signed in."
-                        : "Sending to a product needs a sign-in. Copying and saving don't.")
+                        : "Sending to a product needs a sign-in. Copying, sharing and saving don't.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

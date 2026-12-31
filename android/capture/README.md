@@ -10,13 +10,15 @@ An app for sending feedback on any screen, not only apps that include Revision. 
 Then the person marks up the screenshots in the kit's annotator (pen, comments). Nothing before that needs a sign-in. The send step has two choices:
 
 - **App.** None, or one of the launcher's apps. It starts at None unless the share names the app it came from; file managers and galleries don't count, since they pass on pictures of other apps. None sends `context.surface.kind: system` and names no app. A chosen app sends `surface.kind: app` with its name and package, and its version and build where they can be read.
-- **Destination.** The products the person can read from `GET /v2/products`, the last one used first, then **Share…** and **Save to Photos**. A product with several destinations is listed as "all destinations" and once for each, which sets `routing.destination`.
+- **Destination.** The products the person can read from `GET /v2/products`, the last one used first, then **Share…**, **Share as PDF…** and **Save to Photos**. A product with several destinations is listed as "all destinations" and once for each, which sets `routing.destination`.
 
 The two are independent. An app suggests the destination last used for it, or the one product set up for its package (`GET /v2/products/resolve`), but never replaces a destination the person picked. With no app, the last destination used is suggested.
 
 Sending to a product needs a sign-in (on the send step or the home screen) and something written. The report goes to `POST /v2/reports` as multipart: a `report` part with the v2 envelope and one part per screenshot. A screenshot from the tile has `capturedAt`; a shared image does not, since its time is not known. A retry with the same content sends the same report again, id included; another app or destination makes a new report.
 
 Share and Save to Photos need no sign-in and send nothing to the relay. They use every screenshot at full size with its drawings, without the written comments. Share opens the system share sheet on copies in the app's cache, readable only by the app the person picks. Android doesn't report whether they shared, so the last step says only that the sheet was opened. Save adds the images to `Pictures/Feedback` through MediaStore, which needs no permission from API 29, the app's minimum.
+
+Share as PDF needs no sign-in either, and does take the message and the comments: one PDF with each screenshot and its numbered comments under it.
 
 Sign-in is the kit's GitHub device flow: the app shows the code, opens the verification page, and polls.
 
@@ -88,6 +90,7 @@ Run on the same kind of emulator (API 37) with the stub relay. `./gradlew :core:
 | App picker | None and the launcher's apps | `20-app-picker.png` |
 | Save to Photos, signed out | Changing the app kept the picked destination; one image in MediaStore with the drawing; no request reached the stub. Two screenshots from Files gave two images | `22-confirm-save.png`, `23-saved.png` |
 | Share, signed out | System share sheet with the drawing in its preview; no request reached the stub | `24-share-destination.png`, `25-share-finished.png` |
+| Share as PDF, signed out | System share sheet with one PDF: the message, the screenshot with its redaction and pin, and the comment | `27-share-pdf.png` |
 | Sign in on the send step | The products load there | `21-destination-picker.png` |
 | One destination, app Clock | Stub 201, report valid, `routing.destination: slack`, `surface.kind: app` with name, package, version and build | `08-confirm.png`, `26-sent-one-destination.png` |
 | All destinations, no app | Stub 201, report valid, no `routing`, `surface` is only `kind: system` | `09-sent.png` |

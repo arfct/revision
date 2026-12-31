@@ -1,5 +1,6 @@
 package com.artifact.revision
 
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.util.Log
 import android.view.Window
@@ -18,6 +19,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /**
  * The sheet's state across its steps: edit, confirm, sent. It works on the
@@ -237,6 +241,9 @@ internal class RevisionSheetModel(
     private val destination: ReportDestination? get() = options?.choices?.destination
     val isLocal: Boolean get() = destination?.isLocal == true
 
+    /** A PDF has the message and the comments. The other local destinations take the pictures alone. */
+    val isPdf: Boolean get() = destination == ReportDestination.SharePdf
+
     /** The one adapter the sent report went to, when the person chose one. */
     var sentAdapter: String? = null
         private set
@@ -254,7 +261,7 @@ internal class RevisionSheetModel(
     /** Send, Share or Save, after the destination. */
     val sendTitle: String
         get() = when (destination) {
-            ReportDestination.Share -> if (sending) "Preparing…" else "Share"
+            ReportDestination.Share, ReportDestination.SharePdf -> if (sending) "Preparing…" else "Share"
             ReportDestination.SaveToPhotos -> if (sending) "Saving…" else "Save"
             else -> if (sending) "Sending…" else "Send"
         }
@@ -316,8 +323,57 @@ internal class RevisionSheetModel(
         }
     }
 
+    /** The whole report as a PDF, with every screenshot. */
+    private fun pdf(draft: RevisionDraft, shots: List<RevisionShakeScreenshot>, app: ReportedApp?): ByteArray {
+        val version = listOfNotNull(app?.version, app?.build?.let { "($it)" }).joinToString(" ")
+        return ReportPdf(
+            title = app?.title ?: "Feedback",
+            details = listOfNotNull(
+                version.takeIf { it.isNotEmpty() }?.let { "Version $it" },
+                // When the PDF was made: a shared image doesn't say when it was taken.
+                LocalDateTime.now().format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.LONG, FormatStyle.SHORT)),
+            ),
+            message = draft.message,
+            screenshots = draft.pages.indices.filter { it in shots.indices }.map { i ->
+                val page = draft.pages[i]
+                ReportPdf.Screenshot(
+                    AndroidBitmapCodec(shots[i].bitmap, page.markup.toList()).bitmap(),
+                    Resources.getSystem().displayMetrics.density,
+                    page.comments.mapIndexed { n, comment -> (draft.numberOffset(i) + n + 1) to comment },
+                )
+            },
+        ).data()
+    }
+
+    private suspend fun deliverPdf(app: ReportedApp?, options: RevisionReportOptions) {
+        val current = draft
+        val shots = shots.toList()
+        val data = try {
+            withContext(Dispatchers.Default) { pdf(current, shots, app) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "the PDF could not be made", e)
+            error = "The PDF could not be made. Try again."
+            return
+        }
+        try {
+            options.local.sharePdf(data)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "local destination failed", e)
+            error = "The share sheet could not be opened."
+            return
+        }
+        Log.i(TAG, "local destination=pdf screenshots=${shots.size} bytes=${data.size}")
+        options.onDelivered(app, ReportDestination.SharePdf)
+        step = Step.Finished(LocalResult.pdfShared)
+    }
+
     /** Shares or saves every screenshot at full size with its drawings. Nothing goes to the relay. */
     private suspend fun deliver(destination: ReportDestination, app: ReportedApp?, options: RevisionReportOptions) {
+        if (destination == ReportDestination.SharePdf) return deliverPdf(app, options)
         val current = draft
         val shots = shots
         val pages = current.pages.indices.filter { it in shots.indices }

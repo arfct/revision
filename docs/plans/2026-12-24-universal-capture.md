@@ -11,7 +11,7 @@ An agent on the same computer as a destination, and the Mac app working with the
 3. **A relay destination is a product and, when the product has several, one of its configured adapters.** `GET /v2/products` and `/v2/products/resolve` list each product's adapter names in `destinations`, in order. The envelope names the choice in `routing.destination`.
 4. **Without `routing.destination`, nothing changes:** the report goes to every destination the product lists. With it, the report goes only to that adapter. A name the product doesn't list is refused with `400 invalid_envelope` at `/routing/destination`, after the sender is authorized and before anything is stored.
 5. **The relay's configuration is the limit.** A client can choose among a product's destinations. It can't add one or supply an address.
-6. **Local destinations need no account.** macOS: Copy image and Save to file. Android: Share and Save to Photos. The image has its drawings burned in. Nothing goes to the relay.
+6. **Local destinations need no account.** macOS: Copy image and Save to file. Android: Share and Save to Photos. Every capture client also makes the whole report a PDF, to share or save: the message, and each screenshot with its numbered comments under it. Images and PDFs have the drawings burned in. Nothing goes to the relay.
 7. **The last destination is remembered** per app, and overall for captures with no app.
 
 ## Not in this plan

@@ -97,6 +97,9 @@ internal class AndroidBitmapCodec(private val source: Bitmap, private val markup
         out
     }
 
+    /** At full size, not compressed. */
+    fun bitmap(): Bitmap = flattened(1.0)
+
     override fun png(scale: Double): ByteArray? = compress(scale, Bitmap.CompressFormat.PNG, 100)
 
     override fun jpeg(scale: Double, quality: Double): ByteArray? = compress(scale, Bitmap.CompressFormat.JPEG, (quality * 100).roundToInt())

@@ -743,8 +743,8 @@ internal fun RevisionConfirmScreen(model: RevisionSheetModel) {
                 }
             }
             model.options?.let { RevisionOptionsRows(model, it) }
-            if (model.isLocal) {
-                // A local destination takes the picture alone, so anything written stays behind.
+            if (model.isLocal && !model.isPdf) {
+                // A local destination other than a PDF takes the picture alone, so anything written stays behind.
                 if (draft.hasContent) {
                     Text(
                         "Only the picture and its drawings are included, not the written comments.",

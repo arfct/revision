@@ -10,7 +10,8 @@ import SwiftUI
 ///
 /// Writes menu.png, chooser.png, permission-explain.png, permission-refused.png,
 /// sign-in.png, settings.png, sheet.png, send-step.png, app-choices.png,
-/// destination-choices.png, sheet-sent.png, send-step-copy.png and sheet-copied.png,
+/// destination-choices.png, sheet-sent.png, send-step-copy.png, sheet-copied.png,
+/// send-step-pdf.png, send-step-pdf-cancelled.png and report.pdf,
 /// plus stub-send-report.json: the `report` part of the stubbed
 /// `POST /v2/reports`, and frontmost.json: the app this Mac had in front at launch.
 /// The local agent's scenes write local-listening.png, local-not-listening.png,
@@ -223,10 +224,51 @@ enum DemoHook {
         log.info("demo: copied \(copied, privacy: .public) image(s) with \(stub.requests.count - sent, privacy: .public) relay requests")
         let copiedOnly = copied == 1 && stub.requests.count == sent
         sheetWindow()?.close()
+        await pdfScene(c, capture: capture, others: others, draft: draft, folder: folder)
         await localScenes(c, agent: agent, others: others, local: local, folder: folder)
         try? FileManager.default.removeItem(at: agent.home)
         UserDefaults().removePersistentDomain(forName: suite)
         exit(copiedOnly ? 0 : 1)
+    }
+
+    /// The send step for Share as PDF, the PDF, and the system's share menu, which is dismissed.
+    static func pdfScene(_ c: AppController, capture: Capture, others: [CapturedApp], draft: RevisionDraft, folder: URL) async {
+        await pause(0.8)
+        var returned = false, service: String?
+        let local = LocalDelivery(copy: { _ in false }, save: { _, _ in nil }, sharePDF: { data, name in
+            try data.write(to: folder.appendingPathComponent("report.pdf"))
+            service = try await LocalDelivery.system.sharePDF(data, name)
+            returned = true
+            return service
+        })
+        c.startReport(capture, others: others, local: local)
+        Revision.options?.choose(destination: .sharePDF)
+        var script = RevisionDebugScript()
+        script.draft = draft
+        script.message = "The sidebar selection is unreadable in dark mode."
+        script.autoSend = true
+        Revision.nextDebugScript = script
+        // Its contents are drawn by the system, so it can't be imaged. A click elsewhere closes it.
+        RunLoop.main.add(Timer(timeInterval: 5.5, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                let isOpen = NSApp.windows.contains { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+                log.info("demo: share menu open=\(isOpen, privacy: .public)")
+                guard let sheet = sheetWindow() else { return }
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    if let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: 30, y: 200), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: sheet.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+                        NSApp.postEvent(event, atStart: false)
+                    }
+                }
+            }
+        }, forMode: .common)
+        Revision.present(image: capture.image, scale: 2, route: "All notes", screen: NSScreen.main)
+        await pause(1.8)
+        if let sheet = sheetWindow() { save(windowImage([sheet]), to: folder.appendingPathComponent("send-step-pdf.png")) }
+        for _ in 0..<40 where !returned { await pause(0.25) }
+        log.info("demo: share returned=\(returned, privacy: .public) service=\(service ?? "none", privacy: .public)")
+        await pause(0.3)
+        if let sheet = sheetWindow() { save(windowImage([sheet]), to: folder.appendingPathComponent("send-step-pdf-cancelled.png")) }
+        sheetWindow()?.close()
     }
 
     // MARK: The local agent

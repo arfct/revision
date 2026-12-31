@@ -18,6 +18,11 @@
         {
           "fill-specializations": [
             {
+              "value": {
+                "solid": "display-p3:0.92480,0.31310,0.23800,1.00000"
+              }
+            },
+            {
               "appearance": "tinted",
               "value": {
                 "solid": "srgb:1.00000,1.00000,1.00000,1.00000"

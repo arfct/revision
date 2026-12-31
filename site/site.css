@@ -1,5 +1,5 @@
 /* The Revision site. Brand spec: site/README.md, "Brand".
-   One scheme, light. Red (#DD4B39) is a fill with ink text on it or an ink edge round it.
+   One scheme, light. Red (#FF3E2F) is a fill with ink text on it or an ink edge round it.
    It is never text or a bare line on paper or bed. There is no second accent. */
 
 @font-face { font-family: "Archivo"; src: url(fonts/archivo-wdth.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
@@ -7,11 +7,12 @@
 
 :root {
   color-scheme: light;
-  --ink: #0B0D12; --bed: #F3F5F9; --paper: #FFFFFF; --rule: #D5DAE3; --grid: #E3E7EE; --grey: #5B6474; --text-2: #252A35; --layer: #4A5261; --accent: #DD4B39;
+  --ink: #0B0D12; --bed: #F3F5F9; --paper: #FFFFFF; --rule: #D5DAE3; --grid: #E3E7EE; --grey: #5B6474; --text-2: #252A35; --layer: #4A5261; --accent: #FF3E2F;
   --sans: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px; --space-24: 24px; --space-32: 32px; --space-48: 48px; --space-64: 64px;
 }
+@supports (color: color(display-p3 0 0 0)) { :root { --accent: color(display-p3 0.9248 0.3131 0.238); } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; background: var(--bed); }

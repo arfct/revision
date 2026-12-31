@@ -4,6 +4,19 @@
         <title>Revision</title>
         <item>
             <title>1.0</title>
+            <pubDate>Thu, 31 Dec 2026 09:35:30 -0800</pubDate>
+            <link>https://revision.fyi</link>
+            <sparkle:channel>beta</sparkle:channel>
+            <sparkle:version>53</sparkle:version>
+            <sparkle:shortVersionString>1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[- The app, its icon and the comment pins are now red.
+- The Send button's icon is dark, so it reads against the red.
+]]></description>
+            <enclosure url="https://github.com/arfct/revision/releases/download/v1.0-53/Revision.zip" length="4314867" type="application/octet-stream" sparkle:edSignature="BGrsdBVNSLFphGXBAmGhumPiZmGp45de17JUWcT7SRTtbzi5stwuglmMmoI2bVWQxRFHajJqF3W3qjiixA3KBg=="/>
+        </item>
+        <item>
+            <title>1.0</title>
             <pubDate>Thu, 31 Dec 2026 07:21:30 -0800</pubDate>
             <link>https://revision.fyi</link>
             <sparkle:channel>beta</sparkle:channel>

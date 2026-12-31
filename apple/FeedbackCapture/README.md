@@ -43,7 +43,7 @@ The app is named Revision and builds as `Revision.app`; the folder, project and 
 
 `xcodebuild test` with the same project and scheme runs the tests of the local relay's client, the handoffs and the outbox against a `URLProtocol` stub. They have no host app. The protocol's proof, the envelopes and the send step's choices are tested in `apple/Revision` with `swift test`.
 
-The build is signed ad hoc for running on the Mac that built it. Distribution, notarization and the bundle identifier are open (plan, Open 3 and Open 4); `com.artifact.feedback.capture` is a local placeholder.
+The build is signed ad hoc for running on the Mac that built it, and never updates itself. `scripts/release.sh mac` makes the notarized one ([releasing](../../docs/releasing.md)).
 
 The relay is the `REVISION_RELAY` build setting, `http://127.0.0.1:8787` unless you pass another to `xcodebuild`. Settings can name a different one. A Debug build also reads `REVISION_RELAY` from the environment, for example `http://127.0.0.1:8787` for `npm run dev`.
 

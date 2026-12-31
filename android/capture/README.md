@@ -1,6 +1,6 @@
 # Feedback capture (Android)
 
-An app for sending feedback on any screen, not only apps that include Revision. It depends on `:revision` for the annotation UI and the device-flow sign-in, and on `:core` for the v2 report envelope and the relay client. The application id `com.artifact.feedback.capture` is a local placeholder until the identifier decision (plan, Open 3). minSdk 29, targetSdk 36.
+An app for sending feedback on any screen, not only apps that include Revision. It depends on `:revision` for the annotation UI and the device-flow sign-in, and on `:core` for the v2 report envelope and the relay client. The application id is `com.artifact.revision`; [releasing](../../docs/releasing.md) covers Play. minSdk 29, targetSdk 36.
 
 ## Two ways in
 

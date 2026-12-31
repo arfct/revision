@@ -10,7 +10,7 @@ class ReportChoicesTests {
 
     @Test
     fun destinationsSurviveBeingStored() {
-        for (d in listOf(ReportDestination.Relay("demo"), github, ReportDestination.Share, ReportDestination.SaveToPhotos)) {
+        for (d in listOf(ReportDestination.Relay("demo"), github, ReportDestination.Share, ReportDestination.SaveToPhotos, ReportDestination.SharePdf)) {
             assertEquals(d, ReportDestination.decode(d.encoded()))
         }
         for (bad in listOf(null, "", "relay:", "relay:demo/", "nope")) assertNull(ReportDestination.decode(bad))

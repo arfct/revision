@@ -11,6 +11,9 @@ sealed interface ReportDestination {
     /** The images, drawings included, in the photo library. No relay request. */
     data object SaveToPhotos : ReportDestination
 
+    /** The whole report as a PDF, through the system share sheet. No relay request. */
+    data object SharePdf : ReportDestination
+
     val isLocal: Boolean get() = this !is Relay
 
     /** Without the product's list of destinations, a product reads as its name alone. */
@@ -19,6 +22,7 @@ sealed interface ReportDestination {
             is Relay -> if (adapter == null) product else "$product: ${adapterName(adapter)}"
             Share -> "Share…"
             SaveToPhotos -> "Save to Photos"
+            SharePdf -> "Share as PDF…"
         }
 
     /** A line of text to keep in settings; [decode] reads it back. */
@@ -26,15 +30,17 @@ sealed interface ReportDestination {
         is Relay -> if (adapter == null) "relay:$product" else "relay:$product/$adapter"
         Share -> "share"
         SaveToPhotos -> "photos"
+        SharePdf -> "pdf"
     }
 
     companion object {
-        val local: List<ReportDestination> = listOf(Share, SaveToPhotos)
+        val local: List<ReportDestination> = listOf(Share, SharePdf, SaveToPhotos)
 
         fun decode(text: String?): ReportDestination? = when {
             text == null -> null
             text == "share" -> Share
             text == "photos" -> SaveToPhotos
+            text == "pdf" -> SharePdf
             text.startsWith("relay:") -> {
                 val parts = text.removePrefix("relay:").split("/", limit = 2)
                 if (parts.any { it.isEmpty() }) null else Relay(parts[0], parts.getOrNull(1))

@@ -10,7 +10,7 @@ public struct HostedProduct: Codable, Hashable, Sendable {
     }
 }
 
-/// Where a report goes: a relay product, an agent on this computer, or a picture kept on this device.
+/// Where a report goes: a relay product, an agent on this computer, or a picture or PDF from this device.
 public enum ReportDestination: Codable, Hashable, Sendable {
     /// A product on the relay. `adapter` is one of its configured destinations,
     /// such as `github`; nil sends to all of them.
@@ -21,16 +21,23 @@ public enum ReportDestination: Codable, Hashable, Sendable {
     case copyImage
     /// The images, drawings included, in files. No relay request.
     case saveFile
+    /// The whole report as a PDF, through the system's share menu. No relay request.
+    case sharePDF
+    /// The whole report as a PDF file. No relay request.
+    case savePDF
 
-    /// Copies or saves the picture and sends nothing.
-    public var isLocal: Bool { self == .copyImage || self == .saveFile }
+    /// Copies, shares or saves the report and sends nothing to a relay.
+    public var isLocal: Bool { self == .copyImage || self == .saveFile || isPDF }
+
+    /// A PDF has the message and the comments. The other local destinations take the pictures alone.
+    public var isPDF: Bool { self == .sharePDF || self == .savePDF }
 
     /// The hosted product it goes to, alone or beside a local agent. Only that needs a sign-in.
     public var hosted: HostedProduct? {
         switch self {
         case .relay(let product, let adapter): HostedProduct(product: product, adapter: adapter)
         case .agent(_, _, let also): also
-        case .copyImage, .saveFile: nil
+        case .copyImage, .saveFile, .sharePDF, .savePDF: nil
         }
     }
 
@@ -63,6 +70,8 @@ public enum ReportDestination: Codable, Hashable, Sendable {
         case .agent(let project, _, let also): "\(project): local agent" + (also.map { " and \($0.product)" } ?? "")
         case .copyImage: "Copy image"
         case .saveFile: "Save to file…"
+        case .sharePDF: "Share as PDF…"
+        case .savePDF: "Save as PDF…"
         }
     }
 }

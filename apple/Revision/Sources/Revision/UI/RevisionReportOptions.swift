@@ -159,7 +159,7 @@ public final class RevisionReportOptions {
 
     static var localDestinations: [ReportDestination] {
         #if os(macOS)
-        [.copyImage, .saveFile]
+        [.copyImage, .saveFile, .sharePDF, .savePDF]
         #else
         [.copyImage]
         #endif
@@ -395,7 +395,7 @@ public struct ReportOutcome: Equatable, Sendable {
     }
 }
 
-/// What a local destination does with the finished images.
+/// What a local destination does with the finished images or PDF.
 @MainActor
 public struct LocalDelivery {
     /// Puts every image on the pasteboard; false when it refused them.
@@ -404,9 +404,22 @@ public struct LocalDelivery {
     /// extension. Nil when the person cancelled.
     public var save: @MainActor ([RevisionReport.Image], String) async throws -> [URL]?
 
-    public init(copy: @escaping @MainActor ([RevisionReport.Image]) -> Bool, save: @escaping @MainActor ([RevisionReport.Image], String) async throws -> [URL]?) {
+    /// Offers a PDF to other apps, under a name without an extension. Returns where it
+    /// went, such as `Mail`. Nil when the person cancelled.
+    public var sharePDF: @MainActor (Data, String) async throws -> String?
+    /// Saves a PDF, asking where. Nil when the person cancelled.
+    public var savePDF: @MainActor (Data, String) async throws -> URL?
+
+    public init(
+        copy: @escaping @MainActor ([RevisionReport.Image]) -> Bool,
+        save: @escaping @MainActor ([RevisionReport.Image], String) async throws -> [URL]?,
+        sharePDF: @escaping @MainActor (Data, String) async throws -> String? = { _, _ in nil },
+        savePDF: @escaping @MainActor (Data, String) async throws -> URL? = { _, _ in nil }
+    ) {
         self.copy = copy
         self.save = save
+        self.sharePDF = sharePDF
+        self.savePDF = savePDF
     }
 
     static func fileExtension(_ image: RevisionReport.Image) -> String { image.mimeType == "image/jpeg" ? "jpg" : "png" }
@@ -438,7 +451,7 @@ public struct LocalDelivery {
     #if os(macOS)
     /// The general pasteboard, one item per image, and the system's save panel
     /// (a folder panel for several images).
-    public static var system: LocalDelivery { LocalDelivery(copy: copyToPasteboard, save: askAndSave) }
+    public static var system: LocalDelivery { LocalDelivery(copy: copyToPasteboard, save: askAndSave, sharePDF: SharePicker.share, savePDF: askAndSavePDF) }
 
     private static func copyToPasteboard(_ images: [RevisionReport.Image]) -> Bool {
         let items = images.map { image in
@@ -450,13 +463,24 @@ public struct LocalDelivery {
         return NSPasteboard.general.writeObjects(items)
     }
 
+    fileprivate static var sheetWindow: NSWindow? { NSApp.windows.first { $0.identifier == Revision.windowIdentifier && $0.isVisible } }
+
+    private static func run(_ panel: NSSavePanel) async -> Bool {
+        if let window = sheetWindow { return await panel.beginSheetModal(for: window) == .OK }
+        return await panel.begin() == .OK
+    }
+
+    private static func askAndSavePDF(_ data: Data, name: String) async throws -> URL? {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.pdf]
+        panel.nameFieldStringValue = "\(name).pdf"
+        guard await run(panel), let url = panel.url else { return nil }
+        try data.write(to: url, options: .atomic)
+        return url
+    }
+
     private static func askAndSave(_ images: [RevisionReport.Image], name: String) async throws -> [URL]? {
         guard let first = images.first else { return [] }
-        let window = NSApp.windows.first { $0.identifier == Revision.windowIdentifier && $0.isVisible }
-        func run(_ panel: NSSavePanel) async -> Bool {
-            if let window { return await panel.beginSheetModal(for: window) == .OK }
-            return await panel.begin() == .OK
-        }
         if images.count == 1 {
             let panel = NSSavePanel()
             panel.allowedContentTypes = [first.mimeType == "image/jpeg" ? .jpeg : .png]
@@ -488,6 +512,50 @@ public struct LocalDelivery {
     #endif
 }
 
+#if os(macOS)
+/// The system's share menu on a PDF, over the sheet's window.
+@MainActor
+final class SharePicker: NSObject, @preconcurrency NSSharingServicePickerDelegate {
+    private var chosen: CheckedContinuation<String?, Never>?
+    /// Itself while the menu is open, because the picker doesn't keep its delegate.
+    private var kept: SharePicker?
+
+    static func share(_ data: Data, name: String) async throws -> String? {
+        guard let view = LocalDelivery.sheetWindow?.contentView else { throw CocoaError(.featureUnsupported) }
+        let url = try file(data, name: name, in: FileManager.default.temporaryDirectory.appendingPathComponent("RevisionShared"))
+        let delegate = SharePicker()
+        let picker = NSSharingServicePicker(items: [url])
+        picker.delegate = delegate
+        return await withCheckedContinuation { continuation in
+            delegate.chosen = continuation
+            delegate.kept = delegate
+            // Over the send button, at the bottom of the window.
+            let y = view.isFlipped ? view.bounds.maxY - 60 : 60
+            picker.show(relativeTo: NSRect(x: view.bounds.midX, y: y, width: 1, height: 1), of: view, preferredEdge: view.isFlipped ? .minY : .maxY)
+        }
+    }
+
+    func sharingServicePicker(_ picker: NSSharingServicePicker, didChoose service: NSSharingService?) {
+        chosen?.resume(returning: service?.title)
+        chosen = nil
+        kept = nil
+    }
+
+    /// The app that gets the file may read it later, so copies stay for a day.
+    static func file(_ data: Data, name: String, in root: URL, now: Date = Date()) throws -> URL {
+        let files = FileManager.default
+        for old in (try? files.contentsOfDirectory(at: root, includingPropertiesForKeys: [.creationDateKey])) ?? [] {
+            if let made = try? old.resourceValues(forKeys: [.creationDateKey]).creationDate, now.timeIntervalSince(made) > 24 * 60 * 60 { try? files.removeItem(at: old) }
+        }
+        let folder = root.appendingPathComponent(UUID().uuidString)
+        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent("\(name).pdf")
+        try data.write(to: url)
+        return url
+    }
+}
+#endif
+
 /// The finished step after a local destination.
 struct LocalResult: Equatable {
     var title: String
@@ -495,6 +563,11 @@ struct LocalResult: Equatable {
 
     static func copied(_ count: Int) -> LocalResult {
         LocalResult(title: "Copied.", detail: count == 1 ? "The image is on the clipboard." : "\(count) images are on the clipboard.")
+    }
+
+    /// The share menu says which app was chosen, not whether the person finished there.
+    static func shared(_ service: String) -> LocalResult {
+        LocalResult(title: "PDF shared.", detail: "It was handed to \(service).")
     }
 
     static func saved(_ urls: [URL]) -> LocalResult {

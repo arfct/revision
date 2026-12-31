@@ -23,6 +23,7 @@ import java.time.format.DateTimeFormatter
 internal fun localDelivery(activity: Activity) = LocalDelivery(
     share = { images -> activity.startActivity(shareIntent(activity, images)) },
     saveToPhotos = { images -> saveToPhotos(activity, images) },
+    sharePdf = { data -> activity.startActivity(sharePdfIntent(activity, data)) },
 )
 
 private const val KEEP_SHARED_MS = 24 * 60 * 60 * 1000L
@@ -32,21 +33,32 @@ private const val KEEP_SHARED_MS = 24 * 60 * 60 * 1000L
  * person picks. The copies outlive this activity, because that app may read
  * them later; those older than a day go at the next share.
  */
-private suspend fun shareIntent(context: Context, images: List<RevisionImage>): Intent = withContext(Dispatchers.IO) {
+private suspend fun shareIntent(context: Context, images: List<RevisionImage>): Intent {
+    val name = baseName()
+    val files = images.mapIndexed { i, image -> fileName(name, i, images) to image.data }
+    return shareIntent(context, name, files, images.map { it.mimeType }.distinct().singleOrNull() ?: "image/*", "Screenshot")
+}
+
+/** The same for the report as one PDF. */
+private suspend fun sharePdfIntent(context: Context, data: ByteArray): Intent {
+    val name = baseName()
+    return shareIntent(context, name, listOf("$name.pdf" to data), "application/pdf", "Feedback")
+}
+
+private suspend fun shareIntent(context: Context, name: String, files: List<Pair<String, ByteArray>>, type: String, label: String): Intent = withContext(Dispatchers.IO) {
     val root = File(context.cacheDir, "shared")
     root.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - KEEP_SHARED_MS }?.forEach { it.deleteRecursively() }
-    val name = baseName()
     val folder = File(root, "$name-${System.nanoTime()}")
     if (!folder.mkdirs()) throw IOException("could not make $folder")
-    val uris = images.mapIndexed { i, image ->
-        val file = File(folder, fileName(name, i, images)).apply { writeBytes(image.data) }
+    val uris = files.map { (fileName, data) ->
+        val file = File(folder, fileName).apply { writeBytes(data) }
         FileProvider.getUriForFile(context, "${context.packageName}.shared", file)
     }
     val send = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
     else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
-    send.type = images.map { it.mimeType }.distinct().singleOrNull() ?: "image/*"
-    // The clip carries the read grant for every image, and the sheet's preview.
-    send.clipData = ClipData.newUri(context.contentResolver, "Screenshot", uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
+    send.type = type
+    // The clip carries the read grant for every file, and the sheet's preview.
+    send.clipData = ClipData.newUri(context.contentResolver, label, uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
     send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     Intent.createChooser(send, null)
         .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, ShareActivity::class.java)))

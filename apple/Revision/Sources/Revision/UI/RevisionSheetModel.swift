@@ -342,11 +342,12 @@ final class RevisionSheetModel {
         return destination.isLocal || (draft.hasContent && (signedIn || destination.hosted == nil))
     }
 
-    /// Send, Copy or Save, after the destination.
+    /// Send, Copy, Share or Save, after the destination.
     var sendTitle: String {
         switch options?.destination {
         case .copyImage: sending ? "Copying…" : "Copy"
-        case .saveFile: sending ? "Saving…" : "Save"
+        case .saveFile, .savePDF: sending ? "Saving…" : "Save"
+        case .sharePDF: sending ? "Sharing…" : "Share"
         default: sending ? "Sending…" : "Send"
         }
     }
@@ -424,8 +425,57 @@ final class RevisionSheetModel {
         return encoded.compactMap { $0 }
     }
 
-    /// Copies or saves every screenshot at full size. Nothing goes to the relay.
+    /// The whole report as a PDF, with every screenshot. Nil when it can't be made.
+    private func pdf(app: ReportedApp?, pageURL: URL?) async -> Data? {
+        let current = draft
+        let pages = current.pages.indices.filter { shots.indices.contains($0) }
+        let images = await encode(pages, of: current, limit: RevisionLimits.imageBytes(screenshots: pages.count))
+        guard images.count == pages.count, !images.isEmpty else { return nil }
+        var comments = RevisionDraft.withSubjects(pages.flatMap { current.pages[$0].comments })[...]
+        let screenshots = zip(pages, images).map { page, image in
+            let own = comments.prefix(current.pages[page].comments.count)
+            comments = comments.dropFirst(own.count)
+            let size = shots[page].image
+            // An image shrunk to fit the limit has fewer pixels for the same size on screen.
+            let pixels = CGFloat(RevisionImageEncoder.pixelSize(image.data)?.0 ?? size.pixelWidth)
+            return ReportPDF.Screenshot(
+                image: image, scale: size.size.width > 0 ? pixels / size.size.width : 1,
+                comments: own.enumerated().map { .init(number: current.number(offsetOf: page) + $0.offset + 1, comment: $0.element) }
+            )
+        }
+        let build = [app?.version, app?.build.map { "(\($0))" }].compactMap { $0 }.joined(separator: " ")
+        let time = shots[0].capturedAt.formatted(date: .long, time: .shortened)
+        let report = ReportPDF(
+            title: app?.title ?? "Feedback",
+            details: [build.isEmpty ? nil : "Version \(build)", pageURL?.absoluteString, time].compactMap { $0 },
+            message: current.message, screenshots: screenshots
+        )
+        return await Task.detached(priority: .userInitiated) { report.data() }.value
+    }
+
+    /// Shares or saves the report as a PDF. Nil when the person cancelled or it failed, with `error` set.
+    private func deliverPDF(to destination: ReportDestination, app: ReportedApp?, options: RevisionReportOptions) async -> LocalResult? {
+        guard let data = await pdf(app: app, pageURL: options.pageURL) else {
+            error = "The PDF could not be made. Try again."
+            return nil
+        }
+        let name = LocalDelivery.suggestedName(app: app?.title, date: shots[0].capturedAt)
+        do {
+            if destination == .sharePDF { return try await options.local.sharePDF(data, name).map(LocalResult.shared) }
+            return try await options.local.savePDF(data, name).map { .saved([$0]) }
+        } catch {
+            self.error = "The PDF could not be \(destination == .sharePDF ? "shared" : "saved"). \(error.localizedDescription)"
+            return nil
+        }
+    }
+
+    /// Copies, shares or saves every screenshot. Nothing goes to the relay.
     private func deliver(to destination: ReportDestination, app: ReportedApp?, options: RevisionReportOptions) async {
+        if destination.isPDF {
+            guard let result = await deliverPDF(to: destination, app: app, options: options) else { return }
+            finish(result, app: app, destination: destination, options: options)
+            return
+        }
         let pages = draft.pages.indices.filter { shots.indices.contains($0) }
         let images = await encode(pages, of: draft, limit: .max)
         guard images.count == pages.count, !images.isEmpty else {
@@ -450,7 +500,11 @@ final class RevisionSheetModel {
                 return
             }
         }
-        log.info("local destination finished images=\(images.count, privacy: .public)")
+        finish(result, app: app, destination: destination, options: options)
+    }
+
+    private func finish(_ result: LocalResult, app: ReportedApp?, destination: ReportDestination, options: RevisionReportOptions) {
+        log.info("local destination finished screenshots=\(self.shots.count, privacy: .public)")
         options.onDelivered(app, destination)
         tray.clear()
         withAnimation(.snappy) { step = .finished(result) }

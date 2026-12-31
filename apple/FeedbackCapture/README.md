@@ -19,7 +19,7 @@ The design is the plan's "macOS system capture" section and its `macos-system-ca
 - **Permission.** On the first capture without Screen Recording, a window explains the request, then `CGRequestScreenCaptureAccess` asks. When the permission is missing or refused, a second window offers the system picker (`SCContentSharingPicker`, which needs no standing permission) and a button that opens the Screen Recording pane of System Settings. The app never asks for Accessibility, Input Monitoring or Apple Events.
 - **App and destination.** Drawing starts right after the capture, signed in or not. The send step then has two rows, supplied through the kit's `Revision.options`:
   - App: the app that was in front, None, or another running app. None sends `context.surface.kind` `system` with no app, window title or page. Another app does not take over the detected app's window title or page address. For a browser there is a field for the page address, which fills `context.page.url`; the app does not read it from the browser.
-  - Destination: the products from `GET /v2/products`. A product with several destinations is listed once for all of them and once for each (`routing.destination`). Then Copy image and Save to file…, which need no sign-in and no comment and make no relay request. They take every screenshot with its drawings burned in, but not the written comments. Several screenshots are copied as several clipboard items, or saved to a folder.
+  - Destination: the products from `GET /v2/products`. A product with several destinations is listed once for all of them and once for each (`routing.destination`). Then Copy image and Save to file…, which need no sign-in and no comment and make no relay request. They take every screenshot with its drawings burned in, but not the written comments. Several screenshots are copied as several clipboard items, or saved to a folder. Share as PDF… and Save as PDF… need no sign-in either, and do take the message and the comments: one PDF with each screenshot and its numbered comments under it, the app's version, the page address and the time. Share opens the system's share menu.
   - The last destination is remembered per app, and overall for captures with no app (Settings lists and forgets them). Products saved by earlier versions are still read. With nothing remembered, `GET /v2/products/resolve?bundleId=` suggests a product when there is one match. A suggestion never replaces a destination picked by hand.
 - **Local agents.** With the local relay running ([the protocol](../../docs/protocols/local-agent.md)), Destination also lists the projects registered on this Mac and whether an agent is listening. The app reads `~/.revision/relay.json` and `~/.revision/token` (`REVISION_HOME` names another folder) and never writes there. Before each request it checks the relay's proof, and without a right one it sends nothing. With no relay running and no local project remembered, the send step is as described above.
   - The relay is asked which project the app belongs to, with its bundle id and the path of its bundle. An agent that is listening is preselected, then a hosted product, then a project nobody listens to. When a hosted product matches too, "Also send to" adds it.
@@ -71,6 +71,7 @@ It uses a scratch defaults domain, an in-memory token for a made-up `ada-lovelac
 | `destination-choices.png` | The Destination menu: products, single destinations, Copy image and Save to file… |
 | `send-step-copy.png` | The send step for Copy image, signed out and with nothing written |
 | `sheet-copied.png` | The finished step after Copy image (the demo's copy never reaches the clipboard) |
+| `send-step-pdf.png` | The send step for Share as PDF, signed out |
 | `sheet-sent.png` | The sheet after Send, while the stubbed send runs |
 | `local-listening.png` | The Destination menu with a local project an agent listens to |
 | `local-not-listening.png` | The same with nobody listening |
@@ -105,6 +106,7 @@ These need a person: Screen Recording can only be granted by hand, and this app 
 - [ ] With a browser in front, the send step has a page address field; the address typed there is in the sent report, and is gone after choosing another app or None.
 - [ ] Signed out, capture, draw, and choose Copy image: pasting in another app shows the image with its drawings. Repeat with two captures.
 - [ ] Choose Save to file…, cancel the panel (the send step is unchanged), then save. With two captures a folder is asked for.
+- [ ] Choose Share as PDF…, click outside the share menu (the send step is unchanged), then share to Mail and to AirDrop. Save as PDF… writes the same file.
 
 With a real local relay (`npm run relay:local`) and the Chrome extension paired with it:
 

@@ -44,6 +44,10 @@ It builds a `feedback.report/2` envelope (`schema/report.v2.schema.json`) and po
 - **Copy image and Save to file.** The current screenshot as a PNG, with its pins on it and
   the message and comments written below. Chrome has no clipboard on `http` pages other
   than localhost, so Copy image says so there, and Save to file works.
+- **Share as PDF and Save as PDF.** The whole report: the message, and every screenshot with
+  its numbered comments under it. The page address is without its query, which can hold a
+  token. Text can be selected and searched. Share is shown where Chrome can share a file,
+  which excludes `http` pages other than localhost.
 - **Recording (opt in, per site).** Asks Chrome for that origin's permission, then keeps the
   last 200 console entries and 100 request lines inside the page. They leave it only in a
   report you send.

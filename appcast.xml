@@ -1,0 +1,18 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Revision</title>
+        <item>
+            <title>1.0</title>
+            <pubDate>Thu, 31 Dec 2026 07:21:30 -0800</pubDate>
+            <link>https://revision.fyi</link>
+            <sparkle:channel>beta</sparkle:channel>
+            <sparkle:version>52</sparkle:version>
+            <sparkle:shortVersionString>1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[Capture anything on your Mac and send it as a report, or save it as a PDF.
+]]></description>
+            <enclosure url="https://github.com/arfct/revision/releases/download/v1.0-52/Revision.zip" length="4308705" type="application/octet-stream" sparkle:edSignature="Jxk5VWVpnBQMx6OMrBKFy0ss2ULodMDM4Afhm6Atd11pl3lNzzyrH5k8cC6S5Iaf/sDxMfYqNoRskWxYGoCLAA=="/>
+        </item>
+    </channel>
+</rss>

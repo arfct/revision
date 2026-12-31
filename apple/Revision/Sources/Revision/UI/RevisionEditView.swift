@@ -394,8 +394,10 @@ struct RevisionEditView: View {
                 collapse()
                 model.goToConfirm()
             } label: {
-                // The glass style ignores a colour set on the button itself.
-                Label("Send", systemImage: "paperplane").foregroundStyle(Color.revisionOnAccent)
+                // In a toolbar the glass style picks black or white for a plain symbol. It keeps a palette symbol's colour.
+                Label { Text("Send") } icon: {
+                    Image(systemName: "paperplane").symbolRenderingMode(.palette).foregroundStyle(Color.revisionOnAccent, Color.revisionOnAccent)
+                }
             }
             .disabled(model.preparing)
             .buttonStyle(.glassProminent)

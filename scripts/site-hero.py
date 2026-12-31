@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the wordmark rows of the home page hero into site/index.html, between the hero:start and hero:end comments.
 
-The word is 16 rows of the same eight letters: 14 extrusion layers, the face and the lime top.
+The word is 16 rows of the same eight letters: 14 extrusion layers, the face and the red top.
 Each letter is a box the width of its heaviest form (<s>, hidden) with the moving copy (<u>) centred in it,
 so the pass changes weight without moving a letter. Run from the repo root: python3 scripts/site-hero.py
 """

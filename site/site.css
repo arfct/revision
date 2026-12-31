@@ -325,7 +325,7 @@ strong { font-weight: 700; }
    Draft 16 is the page above with no data-draft attribute. The hero box, the word's size and the line keep
    their geometry in every draft, so the word does not move as the drafts change.
    1 Helvetica. 2 the blue look. 3 copy. 4 Archivo. 5 the wide 900 word. 6 the bed, square edges and Martian Mono.
-   7 four layers, lime. 8 eight layers and the fill. 9 fourteen layers and the run of drafts. 10 red, with no
+   7 four layers, orange. 8 eight layers and the fill. 9 fourteen layers and the run of drafts. 10 red, with no
    ink edge. 11 the red rules and the line. 12 the nozzle label. 13 to 15 copy. 16 the pass and its tick. */
 .strata .fut { visibility: hidden; }
 :root:is([data-draft="1"],[data-draft="2"],[data-draft="3"]) { --sans: Helvetica, Arial, sans-serif; }
@@ -334,7 +334,7 @@ strong { font-weight: 700; }
 :root:is([data-draft="2"],[data-draft="3"],[data-draft="4"],[data-draft="5"]) { --ink: #202124; --bed: #F8F9FA; --rule: #DADCE0; --grey: #5F6368; --text-2: #3C4043; --accent: #8AB4F8; --link: #1A73E8; --lift: 0 1px 2px rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15); }
 :root[data-draft="4"] { --wm: 700; --wdip: 500; --wd: 100; }
 :root[data-draft="6"] { --accent: #8AB4F8; }
-:root:is([data-draft="7"],[data-draft="8"],[data-draft="9"]) { --accent: #C6FF00; }
+:root:is([data-draft="7"],[data-draft="8"],[data-draft="9"]) { --accent: #FF4D00; }
 
 :root:is([data-draft="1"],[data-draft="2"],[data-draft="3"],[data-draft="4"],[data-draft="5"]) body { background-image: none; }
 :root:is([data-draft="1"],[data-draft="2"],[data-draft="3"],[data-draft="4"],[data-draft="5"]) a { color: var(--link); }

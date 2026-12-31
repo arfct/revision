@@ -202,8 +202,17 @@ final class Clock: @unchecked Sendable {
     }
 
     @Test func keychainServiceIsScopedToTheRelay() {
-        #expect(KeychainTokenStore(relay: URL(string: "https://feedback.artifact.com")!).service == "com.artifact.revision.token.feedback.artifact.com")
-        #expect(KeychainTokenStore(relay: relayURL).service == "com.artifact.revision.token.127.0.0.1:5184")
+        func service(_ relay: URL, group: String? = nil) -> String { KeychainTokenStore(relay: relay, accessGroup: group, app: "com.example.app").service }
+        let hosted = URL(string: "https://feedback.artifact.com")!
+        // On the Mac, apps without an access group each have their own item.
+        #if os(macOS)
+        let own = ".com.example.app"
+        #else
+        let own = ""
+        #endif
+        #expect(service(hosted) == "com.artifact.revision.token.feedback.artifact.com" + own)
+        #expect(service(relayURL) == "com.artifact.revision.token.127.0.0.1:5184" + own)
+        #expect(service(hosted, group: "TEAM.example") == "com.artifact.revision.token.feedback.artifact.com")
         #expect(KeychainTokenStore(relay: relayURL).query[kSecAttrAccessGroup as String] == nil)
         #expect(KeychainTokenStore(relay: relayURL, accessGroup: "TEAM.example").query[kSecAttrAccessGroup as String] as? String == "TEAM.example")
     }

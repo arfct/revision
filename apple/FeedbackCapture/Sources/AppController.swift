@@ -58,6 +58,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         startOutbox()
         observeWindows()
+        Updates.shared.isInUse = { [weak self] in
+            guard let self else { return false }
+            return self.busy || self.chooser.isOpen || Revision.screenshotCount > 0
+                || NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }
+        }
+        Updates.shared.start()
         log.info("started relay=\(self.settings.relay.absoluteString, privacy: .public)")
     }
 

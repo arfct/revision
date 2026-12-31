@@ -30,7 +30,7 @@ enum DemoHook {
         return ProcessInfo.processInfo.environment["REVISION_CAPTURE_DEMO"].map { URL(fileURLWithPath: $0, isDirectory: true) }
     }
 
-    static let suite = "com.artifact.feedback.capture.demo"
+    static let suite = "com.artifact.revision.capture.demo"
 
     /// Before the controller exists: a scratch defaults domain.
     static func prepare() {

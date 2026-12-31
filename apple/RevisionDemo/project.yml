@@ -39,7 +39,7 @@ targets:
       - AppIcon.icon
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.artifact.revision
+        PRODUCT_BUNDLE_IDENTIFIER: com.artifact.revision.demo
         PRODUCT_NAME: RevisionDemo
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic

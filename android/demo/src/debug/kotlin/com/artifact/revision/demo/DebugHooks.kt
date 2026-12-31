@@ -20,7 +20,7 @@ import kotlin.math.sin
 
 /**
  * Launch-time hooks for scripts and screenshots, read from intent extras
- * (`adb shell am start -n com.artifact.revision/.demo.MainActivity --es revision_open 1 …`).
+ * (`adb shell am start -n com.artifact.revision.demo/.MainActivity --es revision_open 1 …`).
  * Debug builds only; the same names as the iOS demo's environment variables.
  *
  * - revision_relay: the relay's base URL, e.g. http://10.0.2.2:5184 for `npm run review:local`.

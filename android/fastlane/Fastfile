@@ -1,0 +1,22 @@
+default_platform(:android)
+
+platform :android do
+  desc "Upload a bundle to internal testing. scripts/release.sh android runs this."
+  # Play takes only a draft from an app that has never been rolled out: status:draft.
+  lane :internal do |options|
+    published = %w[internal alpha beta production].flat_map do |track|
+      google_play_track_version_codes(track: track)
+    end.max.to_i
+    UI.user_error!("versionCode #{options[:build]} isn't higher than Play's #{published}") unless options[:build].to_i > published
+
+    upload_to_play_store(
+      track: "internal",
+      aab: options[:aab],
+      release_status: options.fetch(:status, ENV.fetch("PLAY_STATUS", "completed")),
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
+  end
+end

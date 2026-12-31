@@ -1,10 +1,12 @@
 {
   "name": "revision-extension",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "prepack:store": "npm run build",
+    "pack:store": "node scripts/pack.mjs",
     "pretest": "npm run build",
     "test": "node --test test/unit/*.test.mjs && node --test --test-concurrency=1 test/e2e/*.test.mjs",
     "test:unit": "node --test test/unit/*.test.mjs",

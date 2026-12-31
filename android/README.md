@@ -109,7 +109,7 @@ cd android
 $ANDROID_HOME/emulator/emulator -avd <avd> -no-window -no-audio -no-boot-anim -no-snapshot-save &
 adb wait-for-device
 adb install -r demo/build/outputs/apk/debug/demo-debug.apk
-adb shell am start -n com.artifact.revision/.demo.MainActivity
+adb shell am start -n com.artifact.revision.demo/.MainActivity
 ```
 
 The demo files under the product `feedback`. On an emulator, `adb shell input keyevent KEYCODE_SYSRQ` (or `adb shell input keycombination KEYCODE_POWER KEYCODE_VOLUME_DOWN`) takes a real screenshot and opens the sheet. `adb exec-out screencap` doesn't: it isn't a screenshot the system reports to apps.
@@ -119,7 +119,7 @@ To try it without GitHub, point it at the local review server, which stores repo
 ```bash
 npm run review:local &                 # from the repo root; port 5184, reports in .feedback/reviews
 adb reverse tcp:5184 tcp:5184          # the server only answers to a loopback Host
-adb shell am start -S -n com.artifact.revision/.demo.MainActivity \
+adb shell am start -S -n com.artifact.revision.demo/.MainActivity \
   --es revision_relay http://127.0.0.1:5184 \
   --es revision_open 1 --es revision_sample all --es revision_autosend 1
 ls .feedback/reviews/1                 # review.json and image

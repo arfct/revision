@@ -9,3 +9,10 @@ src/generated/
 .build/
 .swiftpm/
 site/test/artifacts/
+dist/
+# The Play upload key and service account (docs/releasing.md). No slash at the end: in a worktree it is a link.
+android/keystore
+android/fastlane/README.md
+android/fastlane/report.xml
+# The Chrome Web Store service account.
+extension/keystore

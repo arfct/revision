@@ -165,7 +165,7 @@ xcrun simctl boot $SIM
 xcodebuild -project RevisionDemo.xcodeproj -scheme RevisionDemo \
   -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 xcrun simctl install $SIM build/Build/Products/Debug-iphonesimulator/RevisionDemo.app
-xcrun simctl launch $SIM com.artifact.revision
+xcrun simctl launch $SIM com.artifact.revision.demo
 ```
 
 The demo files under the product `feedback`. To try it without GitHub, point it at the local review server (`npm run review:local`), which stores reports on disk:
@@ -174,7 +174,7 @@ The demo files under the product `feedback`. To try it without GitHub, point it 
 npm run review:local -- --port 5184 --data-dir /tmp/fb-reviews &
 SIMCTL_CHILD_REVISION_RELAY=http://127.0.0.1:5184 \
 SIMCTL_CHILD_REVISION_OPEN=1 SIMCTL_CHILD_REVISION_SAMPLE=all SIMCTL_CHILD_REVISION_AUTOSEND=1 \
-  xcrun simctl launch $SIM com.artifact.revision
+  xcrun simctl launch $SIM com.artifact.revision.demo
 ls /tmp/fb-reviews/1   # review.json and image
 ```
 

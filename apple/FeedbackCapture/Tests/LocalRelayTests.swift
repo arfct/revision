@@ -261,7 +261,7 @@ final class StubRelays: @unchecked Sendable {
         stub.handoffs["POST /local/v1/handoffs"] = #"{"id":"h2"}"#
         stub.handoffs["GET /local/v1/handoffs/h2"] = #"{"handoff":{"id":"h2","state":"answered","answer":{"context":{"surface":{"kind":"web","origin":"http://localhost:5173"},"page":{"url":"http://localhost:5173/a","title":"A"}},"targets":[null],"products":[]}}}"#
         var asked = false
-        let page = try await Handoffs.context(local, bundleId: "com.google.Chrome", windowTitle: "A - Menagerie", capturedAt: Date()) { asked = true }
+        let page = try await Handoffs.context(local, Handoffs.request(bundleId: "com.google.Chrome", windowTitle: "A - Menagerie", capturedAt: Date()), until: Date() + Handoffs.lasts) { asked = true }
         #expect(asked)
         #expect(page?.url == "http://localhost:5173/a")
         let post = try #require(StubProtocol.sent.first { $0.method == "POST" })

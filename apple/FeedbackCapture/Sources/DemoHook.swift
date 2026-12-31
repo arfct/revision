@@ -9,7 +9,7 @@ import SwiftUI
 ///     Revision.app/Contents/MacOS/Revision --demo <folder>
 ///
 /// Writes menu.png, chooser.png, permission-explain.png, permission-refused.png,
-/// sign-in.png, settings.png, sheet.png, send-step.png, app-choices.png,
+/// sign-in.png, settings.png, settings-extension.png, sheet.png, send-step.png, app-choices.png,
 /// destination-choices.png, sheet-sent.png, send-step-copy.png, sheet-copied.png,
 /// send-step-pdf.png, send-step-pdf-cancelled.png and report.pdf,
 /// plus stub-send-report.json: the `report` part of the stubbed
@@ -58,6 +58,7 @@ enum DemoHook {
         c.sender = ReportSender(local: LocalRelay(home: agent.home, transport: agent), outbox: Outbox(folder: agent.home.appendingPathComponent("outbox"))) { [unowned c] in c.relay }
         c.tokens = MemoryTokenStore(token: "gho_demo_token", login: "ada-lovelace")
         c.account.use(relay: c.settings.relay, tokens: c.tokens)
+        c.extensionFiles = ExtensionFiles(support: agent.home)
         c.start()
         // An opaque backdrop behind glass, so translucent panels image cleanly.
         let backdrop = Backdrop()
@@ -122,6 +123,13 @@ enum DemoHook {
             save(windowImage([window]), to: folder.appendingPathComponent("settings.png"))
             window.close()
         }
+
+        // Its browser extension section, with a browser connected and the steps open.
+        try? c.extensionFiles.install()
+        c.link.connections[-1] = .init(browser: "com.google.Chrome", version: "1.0")
+        let extensionSection = makeWindow("Browser Extension", size: CGSize(width: 480, height: 400)) { Form { ExtensionSection(link: c.link, files: c.extensionFiles, showsSteps: true) }.formStyle(.grouped).frame(width: 480).fixedSize(horizontal: false, vertical: true) }
+        await show(extensionSection, name: "settings-extension", folder: folder)
+        c.link.connections[-1] = nil
 
         // The annotation sheet on a capture of another app. The picture is a
         // stand-in rendered here, because this Mac can't grant Screen Recording.

@@ -40,7 +40,7 @@ The local relay makes no outbound network request. It never holds a GitHub token
 | 3 | Detection | `GET /v2/products/resolve` on the local relay returns candidates with the evidence for each. Clients add what only they can see. The strongest single match is preselected. The person can always change it |
 | 4 | Destination | Local agent, hosted product, or both, as two sends of one report id. The client remembers the choice. The relay remembers none |
 | 5 | Delivery | Required: the agent pulls over HTTP with `GET /v2/reports/watch`. Built with it: the MCP tools from PR #33 over stdio and HTTP. Optional: file inbox, webhook, command, Claude Code channel |
-| 6 | Extension and Mac app | Both talk to the local relay. Native messaging is not used. The extension only acts on a gesture, so it never depends on its service worker staying alive |
+| 6 | Extension and Mac app | They talk directly, through Chrome native messaging, and through the local relay when that isn't connected. A page is only read on a gesture, so nothing is lost when the service worker stops |
 | 7 | Security | Loopback bind, exact `Host`, an allowlist of origins, a bearer token on everything but discovery and pairing, pairing confirmed by the person, files owned by the person, report text marked as data |
 | 8 | Storage and versions | Files under `~/.revision`, 30 days, the hosted relay's limits and error shape. No change to the envelope schema. `/v1/reports` is not served |
 
@@ -518,31 +518,50 @@ The stdio shim may declare the `claude/channel` capability and send `notificatio
 | Browser UI, several windows, a region across apps, any other app | Mac app | Only it sees outside the page |
 | A browser window, started from the Mac app's hotkey | Mac app, with the page's context from the extension on one more click | The Mac app has the pixels but can't read the page |
 
-### Decision: through the local relay, not native messaging
+### Decision: native messaging first, the local relay second
 
-| | Local relay | Chrome native messaging [13] |
+The first build used the local relay only. That changed on 2026-12-31, when the extension went into the Mac app. The relay is started from a checkout of this repo and paired with a code. Someone who only installed the app has neither, so the app and the extension couldn't talk.
+
+| | Chrome native messaging [13] | Local relay |
 |---|---|---|
-| What must be installed | Nothing more. Both already talk to the relay for local agents | A host manifest per browser, in each browser's own folder, with an absolute path to a binary and the extension's exact ID (no wildcards) |
-| Permission | The host permission for `http://127.0.0.1/*`, asked for when the person turns local on | `nativeMessaging`, with the warning "Communicate with cooperating native applications" [19] |
-| Who can start a conversation | Either side posts. The other side collects | Only the extension. The Mac app still can't wake the extension |
-| Who is trusted, and how | Token and proof, the rules of section 7 | Chrome checks the extension's ID. Stronger, with no port a page can reach |
-| Size | 25 MB requests | 1 MB per message from the host |
-| Other browsers | Any that runs the extension | Each needs its own manifest |
+| What must be installed | The Mac app. It carries the host program, and writes a host manifest for each Chromium browser it finds | The relay, and a pairing |
+| Permission | `nativeMessaging`, optional, with the warning "Communicate with cooperating native applications" [19]. Asked for by a button in the extension's options | The host permission for `http://127.0.0.1/*`, asked for when the person turns local on |
+| Who can start a conversation | Only the extension opens the connection | Either side posts. The other side collects |
+| Who is trusted, and how | Chrome checks the extension's ID. The app checks that the peer runs as the same user. No port a page can reach | Token and proof, the rules of section 7 |
+| Size | 1 MB per message, kept in both directions | 25 MB requests |
 
-Native messaging's one real advantage is the trust model. It does not solve the hard part, which is the Mac app reaching an extension whose service worker is stopped, because the host can't open the port. So the first build uses the relay only. Native messaging stays possible later for a linked mode (Open 3).
+The extension picks one way before each exchange: the direct connection when it is open, else the relay. It never uses both, so no handoff arrives twice. The Mac app listens on both, and offers a request for a page on both. The first answer ends it.
+
+Reports for an agent still go through the relay. The direct connection carries only the handoffs below.
+
+### The direct connection
+
+```
+extension  <- stdio, started by Chrome ->  helper in Revision.app  <- Unix socket ->  the running app
+```
+
+- The host is named `com.artifact.revision`. Its manifest allows one origin, `chrome-extension://bhkhmipagponeoimbacjnlipifnkifob/`. The copy in the app has the store item's public key as `key`, which gives it that ID. The store package has no `key`.
+- The helper is `Contents/Helpers/revision-extension-host`. It ends when the first argument isn't that origin, and when the app isn't running. It reads no message and never opens the app.
+- The socket is `~/Library/Application Support/Revision/Link/s`, in a folder with mode 0700. Both ends check the other's user with `getpeereid`.
+- Both hops use Chrome's framing: the length in 4 bytes, in the computer's byte order, then JSON. A longer frame than 1 MB, one cut short, or one that isn't a request ends that connection and no other.
+- A request is `{ "id": 7, "method": "POST", "path": "/local/v1/handoffs", "body": { ... } }`. The answer is `{ "id": 7, "status": 201, "body": { ... } }`. Paths, bodies and errors are the relay's, for the requests the extension makes: list, post and answer. A capture is always taken, because the app is running.
+- The first request is `POST /hello` with `{ "name": "revision-extension", "version": "1.0.52" }`. The answer has `capabilities`, the app's version in `app`, and in `bundled` the version of the unpacked copy on disk, when there is one.
+- An unpacked extension older than `bundled` calls `chrome.runtime.reload()` when no overlay is open and nothing is being sent, once for each version.
+- Each browser profile has its own helper and connection, up to 32.
 
 ### The service worker's lifecycle
 
 Chrome stops an extension service worker after 30 seconds without an event or extension API call, and when a `fetch` takes more than 30 seconds to answer [12]. So:
 
 - The extension must not hold a wait, a stream or a WebSocket to the relay.
+- An open native messaging port keeps the worker running. When the app quits, the port closes and the worker may stop. An alarm looks for the app after 30 seconds, 2 minutes, 10 minutes, then every 30 minutes, and a click or a change of window focus does so at once. Nothing else reconnects.
 - Every exchange starts from an event that wakes the worker (the toolbar button, the shortcut, the context menu, the outbox alarm) and is finished in one request that answers at once.
 - State lives in `chrome.storage`, as the outbox does in PR #35.
 - Anything that has to wait is waited for by the Mac app, which has no such limit.
 
 ### Handoffs
 
-A handoff is a short note one capture client leaves for another. Kind `c` tokens only.
+A handoff is a short note one capture client leaves for another. This is how the relay keeps them, for kind `c` tokens only. Over the direct connection the bodies are the same, and the app answers for itself.
 
 | Request | Does |
 |---|---|
@@ -580,7 +599,7 @@ A stored handoff is the posted object with `id`, `state` (`queued`, `taken` or `
 ### Flow B: the Mac app asks for a page's context
 
 1. The person presses the Mac hotkey with a browser in front. The Mac app captures the window as it does today.
-2. When the relay lists `handoff`, the Mac app posts:
+2. The Mac app leaves this for a connected extension, and posts it to a relay that lists `handoff`:
 
 ```json
 {
@@ -621,13 +640,13 @@ A stored handoff is the posted object with `id`, `state` (`queued`, `taken` or `
 5. The Mac app's wait on the handoff returns the answer. It sets `context.surface.kind` to `web`, fills `context.page` and each pin's `target`, and runs detection with the origin.
 6. If the answer's page title is not part of the captured window's title, the Mac app shows the address as a question ("Is this the page?") and does not fill it in silently. The person may have clicked in another window.
 
-Without a relay, or without the click, the Mac app works as it does today: the person may type the address.
+Without a connection or a relay, or without the click, the Mac app works as it does today: the person may type the address.
 
 Why a click and not an automatic answer: reading the front tab's address without a gesture needs the `tabs` permission, whose install warning is "Read your browsing history" [19], and a worker that is awake when the Mac app asks. Both are a larger thing to ask for than one click. See Open 3.
 
 ### Flow C: the extension says which keys open it
 
-The Mac app's hotkey is global, so it would take the same keys before Chrome sees them. When the relay lists `shortcut`, the extension on a Mac posts this each time its browser's window focus changes:
+The Mac app's hotkey is global, so it would take the same keys before Chrome sees them. When the app or the relay lists `shortcut`, the extension on a Mac posts this each time its browser's window focus changes:
 
 ```json
 { "kind": "shortcut", "keys": "⇧⌘2", "sender": "5f0c9a1e27b4d683" }
@@ -635,7 +654,7 @@ The Mac app's hotkey is global, so it would take the same keys before Chrome see
 
 - `keys` is the shortcut as Chrome shows it, or empty when no window of that browser profile has focus or the shortcut is not set.
 - `sender` is random, kept for the browser session, and tells two browsers or profiles apart. The relay keeps the newest one from each sender. A wait takes it, and nothing answers it.
-- The Mac app waits for these. While that browser is in front and `keys` equal its own hotkey, it gives the hotkey up. It takes it back when another app comes to the front, when the same sender says `keys` is empty, or when a browser that had the extension comes to the front and says nothing for 3 seconds.
+- The Mac app waits for these. While that browser is in front and `keys` equal its own hotkey, it gives the hotkey up. It takes it back when another app comes to the front, when the same sender says `keys` is empty, when that browser's direct connection ends, or when a browser that had the extension comes to the front and says nothing for 3 seconds.
 
 ## 7. Security
 
@@ -1008,7 +1027,7 @@ curl -s -X POST $R/v2/reports -H "Authorization: Bearer $T" \
 
 1. **What is preselected when a local agent is listening and a hosted product also matches.** Recommended: the local agent only, with "Also send to menagerie" offered beside it and remembered. Someone working with an agent on a detail doesn't want a GitHub issue for each remark. The other choice is both by default.
 2. **Whether a report may start an agent when none is listening.** Recommended: no by default. The report waits. The command option exists, off, set only in the person's own config. Starting an agent on text that came from a page is the largest risk in this document.
-3. **How the Mac app gets a page's context.** Recommended for the first build: one click on the extension (flow B), with no new permission. The other choice is a linked mode that answers by itself: it needs the `tabs` permission and either a connection the worker keeps open or native messaging. Decide after using the click for a while.
+3. **How the Mac app gets a page's context.** Settled for now: one click on the extension (flow B). Native messaging is built and keeps the worker awake, so the only thing left between this and an answer without a click is the `tabs` permission, with its warning "Read your browsing history" [19]. Decide after using the click for a while.
 4. **How the local relay is distributed.** Recommended: a script in this repo first (`npm run relay:local`), then an npm package named `revision-local` once the protocol has been used, so `npx revision-local mcp` works in any agent config. Bundling it in the Mac app comes after that.
 5. **Names.** Recommended as written: port 7384, `~/.revision`, `.revision/project.json`, tokens starting `rvl_`, the header `X-Revision-Agent`, protocol `revision.local/1`. The hosted names with "feedback" in them stay, as embed decision 12 says. Changing any of these after clients exist breaks them.
 

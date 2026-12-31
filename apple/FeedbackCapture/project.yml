@@ -48,8 +48,25 @@ targets:
     platform: macOS
     sources:
       - Sources
+      - Shared
       - AppIcon.icon
       - Assets.xcassets
+    postCompileScripts:
+      # The extension this app installs. Not built here, because Xcode may have no Node on its path.
+      - name: Copy the browser extension
+        basedOnDependencyAnalysis: false
+        # Named, so the app is signed again after the copy.
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Extension
+        script: |
+          extension="$SRCROOT/../../extension"
+          make="Run npm run stage:mac in extension/ first."
+          if [ ! -f "$extension/stage/manifest.json" ]; then echo "error: The browser extension isn't built. $make"; exit 1; fi
+          changed=$(find "$extension/src" "$extension/icons" "$extension/manifest.json" "$extension/store-key.txt" -type f -newer "$extension/stage/manifest.json" | head -1)
+          if [ -n "$changed" ]; then echo "error: The built browser extension is older than $changed. $make"; exit 1; fi
+          copy="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Extension"
+          rm -rf "$copy"
+          ditto --norsrc --noextattr "$extension/stage" "$copy"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.artifact.revision
@@ -62,6 +79,12 @@ targets:
       - package: Revision
         product: Revision
       - package: Sparkle
+      - target: RevisionExtensionHost
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
       - sdk: ScreenCaptureKit.framework
       - sdk: Carbon.framework
     info:
@@ -86,6 +109,20 @@ targets:
         # A Debug build may point at the local relay (REVISION_RELAY), plain http on the loopback.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+  # Chrome's native messaging host for the extension, in the app's Contents/Helpers.
+  RevisionExtensionHost:
+    type: tool
+    platform: macOS
+    sources:
+      - Helper
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.artifact.revision.extension-host
+        PRODUCT_NAME: revision-extension-host
+        PRODUCT_MODULE_NAME: RevisionExtensionHost
+        # Only inside the app, or the archive couldn't be exported.
+        SKIP_INSTALL: YES
   # The local relay's client, the handoffs and the outbox. It has no host app, so nothing
   # is launched and no defaults or Keychain item is touched.
   FeedbackCaptureTests:
@@ -93,6 +130,10 @@ targets:
     platform: macOS
     sources:
       - Tests
+      - Shared
+      - Sources/HandoffDesk.swift
+      - Sources/ExtensionLink.swift
+      - Sources/ExtensionFiles.swift
       - Sources/LocalRelay.swift
       - Sources/Handoffs.swift
       - Sources/HotkeyYield.swift

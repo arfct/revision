@@ -10,6 +10,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     lazy var account = Account(relay: settings.relay, tokens: tokens)
     lazy var sender = ReportSender { [unowned self] in self.relay }
     lazy var handoffs = Handoffs(relay: sender.local)
+    lazy var link = ExtensionLink(desk: handoffs.desk)
+    var extensionFiles = ExtensionFiles()
     private var outboxTimer: Timer?
     let capturer = ScreenCapturer()
     let chooser = ModeChooser()
@@ -56,6 +58,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.yield.heard(said, keys: self.settings.shortcut.display)
             self.applyYield()
         }
+        extensionFiles.refresh()
+        extensionFiles.register()
+        link.bundled = { [extensionFiles] in ExtensionFiles.version(of: extensionFiles.installed) }
+        link.start(support: extensionFiles.support)
         startOutbox()
         observeWindows()
         Updates.shared.isInUse = { [weak self] in
@@ -245,7 +251,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             model.local = sender.local
             model.relayChanged = { [weak self] in self?.relayChanged() }
             settingsWindow = makeWindow("Revision Settings", size: CGSize(width: 480, height: 420)) {
-                SettingsView(model: model, account: account) { [weak self] in self?.showSignIn() }
+                SettingsView(model: model, account: account, link: link, files: extensionFiles) { [weak self] in self?.showSignIn() }
             }
         }
         NSApp.activate()

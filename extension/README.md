@@ -18,10 +18,12 @@ It builds a `feedback.report/2` envelope (`schema/report.v2.schema.json`) and po
 3. On any page, click the toolbar button, choose Send feedback on this page from the
    context menu, or press Command-Shift-2 (Alt+Shift+F outside macOS). Copy image and
    Save to file work with no setup. On a page that embeds Revision the shortcut opens the
-   page's own sheet. With Revision for Mac running, pair the local relay (step 4), or the
-   Mac app takes the keys first. Chrome keeps the old shortcut in a copy installed before
+   page's own sheet. With Revision for Mac running, connect to it (step 4), or the Mac app
+   takes the keys first. Chrome keeps the old shortcut in a copy installed before
    this one: change it in `chrome://extensions/shortcuts`.
-4. To send reports, open the extension's options and set up one or both:
+4. In the extension's options on a Mac, choose Connect to Revision for Mac. Chrome asks
+   you to allow it.
+5. To send reports, set up one or both in the options:
    - **Agent on this computer.** Start the local relay, turn it on in options, choose Pair,
      and approve the code on the relay's side.
    - **Hosted relay.** Type its address and sign in with GitHub. There is no default.
@@ -80,6 +82,13 @@ the signed-in relay, and the products whose config lists the origin. A
 
 ### With Revision for Mac
 
+- Revision for Mac carries this extension, and its Settings install it. They talk through
+  Chrome native messaging ([the protocol](../docs/protocols/local-agent.md), section 6).
+  Without that connection a paired local relay does the same. Only one is used at a time.
+- The open connection keeps the service worker running. When the app quits, an alarm looks
+  for it again, and a click or a change of window does so at once.
+- After an update of the app, the copy it installed reloads itself when no overlay is open
+  and nothing is being sent.
 - On a page Chrome keeps extensions out of (`chrome://`, the Web Store), a click asks the
   Mac app to capture the window. When it isn't running, the button says so.
 - When the Mac app waits for a page's address, a click sends it the address, the title and
@@ -94,6 +103,7 @@ the signed-in relay, and the products whose config lists the origin. A
 | `storage` | Settings, tokens and reports that wait. Page scripts and the overlay can't read it. |
 | `contextMenus` | Send feedback on this page. |
 | `alarms` | Try waiting reports again. |
+| `nativeMessaging`, optional | Exchange captures and a page's address with Revision for Mac. Asked for when you choose Connect. |
 | `http://127.0.0.1/*`, optional | The local relay. Asked for when you turn it on, for its port only. |
 | `<all_urls>`, optional | Never asked for as a whole. One origin at a time: your hosted relay, or a site you turn recording on for. |
 
@@ -105,11 +115,14 @@ the signed-in relay, and the products whose config lists the origin. A
 | `src/overlay/` | The overlay (`main.js`) and its style (`style.js`). |
 | `src/recorder.js` | Main-world console and network recorder. |
 | `src/lib/local.js` | The local relay: discovery, proof, pairing, handoffs. |
+| `src/lib/mac.js` | The direct connection to Revision for Mac. |
 | `src/lib/detect.js` | Which project or product a page is about, and what to preselect. |
 | `src/lib/outbox.js` | Sending, and reports that wait. |
 | `src/lib/envelope.js` | The envelope, and its local and hosted copies. |
 | `src/lib/` | Also the selector builder, page context, ring buffers, hosted products and settings. |
 | `src/options.*`, `src/permit.*`, `src/notice.*` | Options, the recording permission, and the message under the button. |
+| `scripts/stage.mjs` | The files Chrome loads: `stage/` for the Mac app, with the store item's `key`, and the contents of the store zip, without it. |
+| `store-key.txt` | The store item's public key. It fixes the extension's ID. |
 | `scripts/icons.mjs` | Draws `icons/` from the Mac app's icon. Run by hand. |
 | `test/stub-local.mjs`, `test/stub-relay.mjs` | Stand-ins for the local and the hosted relay. |
 | `screenshots/` | Taken by the tests with `SCREENSHOTS=1 npm test`. |
@@ -123,6 +136,9 @@ can't click Chrome's permission prompt.
 
 `npm run test:joint` runs the extension with the real local relay, an agent over MCP and the
 Mac app's relay client. It needs a Mac with Xcode and XcodeGen, and doesn't touch `~/.revision`.
+
+`npm run test:mac` builds Revision for Mac and runs it, its helper and the extension it
+carries in Playwright's Chromium, under a temporary home. It needs the same tools.
 
 To try the extension by hand with no relay, run
 `node test/stub-local.mjs 7384 http://localhost:5173`. It approves every pairing and maps
@@ -138,11 +154,14 @@ Read from Chromium 160, headless, by test or probe, for the questions the protoc
 - After a click on a `chrome://` page, `tab.url` and `tab.title` are missing without the
   `tabs` permission. `captureVisibleTab` works there. Scripts do not.
 - On the Web Store the address, the title and `captureVisibleTab` work. Scripts do not.
+- `nativeMessaging` works as an optional permission. It lasts across a restart of the worker
+  and of the browser. Without it `chrome.runtime.connectNative` doesn't exist.
+- An unpacked extension that reloads itself is dropped when Developer mode is off.
 - The PDF viewer can be captured and annotated by the extension itself.
 
 ## Not verified
 
-- The real local relay and the real Mac app. The tests use the stub.
+- Accepting Chrome's prompt for `nativeMessaging`. The tests start from a profile that has it.
 - Chrome's permission prompts, the context menu and real key presses. The tests trigger
   the toolbar button and the shortcut's event.
 - The popup under the button is opened in the test, but its picture is of the same page in

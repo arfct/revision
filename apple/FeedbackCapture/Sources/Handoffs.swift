@@ -1,11 +1,13 @@
 import Foundation
 import Revision
 
-/// What this app and the browser extension leave for each other at the local relay:
-/// a page the extension can't capture, and a page's context this app can't read.
+/// What this app and the browser extension leave for each other: a page the extension can't
+/// capture, and a page's context this app can't read. A connected extension uses the desk,
+/// any other the local relay. The extension picks one, so nothing arrives twice.
 @MainActor
 final class Handoffs {
     let relay: LocalRelay
+    let desk = HandoffDesk()
     private var waiting: Task<Void, Never>?
     private var asking: Task<Void, Never>?
     private var listening: Task<Void, Never>?
@@ -34,6 +36,7 @@ final class Handoffs {
 
     /// Waits for capture requests while the app runs. Without a relay it looks for the relay's file every 10 seconds.
     func start(onCapture: @escaping @MainActor (PageContext?) async -> Void) {
+        desk.onCapture = onCapture
         waiting?.cancel()
         waiting = Task { [relay] in
             while !Task.isCancelled {
@@ -64,6 +67,7 @@ final class Handoffs {
 
     /// Waits for the keys that open the extension in the browser window with focus, empty when none has it.
     func watchShortcut(onKeys: @escaping @MainActor (ExtensionShortcut) -> Void) {
+        desk.onShortcut = onKeys
         listening?.cancel()
         listening = Task { [relay] in
             while !Task.isCancelled {
@@ -85,40 +89,60 @@ final class Handoffs {
 
     // MARK: A page's context
 
-    /// Asks the extension about the browser window just captured. `onAsked` runs once the
-    /// request waits for a click, `onAnswer` with the page, or nil when none came.
+    /// Asks the extension about the browser window just captured, both ways. `onAsked` runs once
+    /// the request waits for a click, `onAnswer` with the first answer, or nil when none came.
     func ask(bundleId: String, windowTitle: String?, capturedAt: Date, onAsked: @escaping @MainActor () -> Void, onAnswer: @escaping @MainActor (PageContext?) -> Void) {
         withdraw()
-        asking = Task { [relay] in
-            let answer = try? await Self.context(relay, bundleId: bundleId, windowTitle: windowTitle, capturedAt: capturedAt, onAsked: onAsked)
-            if !Task.isCancelled { onAnswer(answer) }
+        let request = Self.request(bundleId: bundleId, windowTitle: windowTitle, capturedAt: capturedAt)
+        let end = Date().addingTimeInterval(Self.lasts)
+        desk.ask(request, browser: bundleId, onAsked: onAsked) { [weak self] page in
+            self?.withdraw()
+            onAnswer(page)
+        }
+        asking = Task { [relay, desk] in
+            let answer = try? await Self.context(relay, request, until: end, onAsked: onAsked)
+            guard !Task.isCancelled else { return }
+            if answer == nil {
+                // Without the relay, an extension that is connected, or connects later, can still answer.
+                if !desk.isAsking { onAnswer(nil) }
+                try? await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow)))
+                guard !Task.isCancelled else { return }
+            }
+            desk.withdraw()
+            onAnswer(answer)
         }
     }
 
     /// Takes the request back, when its report is sent or closed.
     func withdraw() {
+        desk.withdraw()
         asking?.cancel()
         asking = nil
     }
 
-    static func context(_ relay: LocalRelay, bundleId: String, windowTitle: String?, capturedAt: Date, onAsked: @MainActor () -> Void) async throws(LocalRelay.Failure) -> PageContext? {
-        struct Created: Decodable { var id: String }
-        let found = try await relay.connect()
-        guard found.capabilities.contains("handoff") else { throw .unavailable }
+    /// How long a request waits for its click, as at the relay.
+    static let lasts: TimeInterval = 600
+
+    static func request(bundleId: String, windowTitle: String?, capturedAt: Date) -> [String: any Sendable] {
         var browser = ["bundleId": bundleId]
         browser["windowTitle"] = windowTitle
-        let id = try relay.decode(Created.self, await relay.call(found, "POST", "/local/v1/handoffs", json: [
+        return [
             "kind": "context",
             "from": ["name": ReportSender.clientName, "version": ReportSender.clientVersion, "kind": "system"],
             "browser": browser,
             "capturedAt": capturedAt.formatted(.iso8601),
-        ])).id
+        ]
+    }
+
+    static func context(_ relay: LocalRelay, _ request: [String: any Sendable], until end: Date, onAsked: @MainActor () -> Void) async throws(LocalRelay.Failure) -> PageContext? {
+        struct Created: Decodable { var id: String }
+        let found = try await relay.connect()
+        guard found.capabilities.contains("handoff") else { throw .unavailable }
+        let id = try relay.decode(Created.self, await relay.call(found, "POST", "/local/v1/handoffs", json: request)).id
         let path = "/local/v1/handoffs/\(id)"
         // In its own task, because this one may have been cancelled.
         defer { Task { _ = try? await relay.call(found, "DELETE", path) } }
         onAsked()
-        // The relay keeps a request for 10 minutes.
-        let end = Date().addingTimeInterval(600)
         while !Task.isCancelled, Date() < end {
             let data = try await relay.call(found, "GET", path, query: ["wait": "25"], timeout: 35)
             let request = (try? JSONDecoder().decode(Answer<Request>.self, from: data))?.first

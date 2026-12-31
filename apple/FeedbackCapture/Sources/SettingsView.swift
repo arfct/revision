@@ -91,6 +91,8 @@ final class SettingsModel {
 struct SettingsView: View {
     @Bindable var model: SettingsModel
     @Bindable var account: Account
+    var link: ExtensionLink
+    var files: ExtensionFiles
     var signIn: () -> Void
 
     var body: some View {
@@ -133,6 +135,7 @@ struct SettingsView: View {
                     }
                 }
             }
+            ExtensionSection(link: link, files: files)
             Section("Relay") {
                 TextField("Relay", text: $model.relay, prompt: Text(CaptureSettings.builtInRelay.absoluteString))
                     .onSubmit { model.saveRelay() }
@@ -152,6 +155,8 @@ struct SettingsView: View {
         .task { await model.checkLocal() }
         .formStyle(.grouped)
         .frame(width: 480)
+        // Longer with the extension's steps open than a small screen is high. The form scrolls.
+        .frame(maxHeight: (NSScreen.main?.visibleFrame.height ?? 800) - 40)
         .fixedSize(horizontal: false, vertical: true)
         .onDisappear { model.stop() }
     }

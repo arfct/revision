@@ -19,12 +19,13 @@ A release stops when the tree has uncommitted changes, when the commit's checks 
 
 - The Mac and Android apps are both `com.artifact.revision`. The demo apps are `com.artifact.revision.demo`.
 - The Android code keeps its older package, `com.artifact.feedback.capture`, in class names. It is not the application id.
-- The store assigns the extension's ID on the first upload.
+- The extension's ID is `bhkhmipagponeoimbacjnlipifnkifob`, from the store item's public key in `extension/store-key.txt`. The Mac app's copy has that key in its manifest and so the same ID. The store package has no key.
 
 ## Versions
 
 - The version people see is `MARKETING_VERSION` in `apple/FeedbackCapture/project.yml`, for the Mac and Android apps. The extension's is `version` in `extension/manifest.json`; keep them the same.
 - The build number is `main`'s commit count, from `scripts/build-number.sh`, and nothing is committed for a release. The extension's package adds it as a third part: `1.0.52`.
+- The Mac app carries the extension of the same commit, with the version the store's package of that commit has. `scripts/release.sh mac` builds it.
 - `RevisionCommit` in the Mac app's `Info.plist` names the commit.
 
 ## The releasing Mac

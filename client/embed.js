@@ -61,7 +61,7 @@ function drawButton() {
   style.replaceSync(`
     button { position: fixed; ${side}: max(16px, env(safe-area-inset-${side})); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2147483000;
       min-height: 44px; padding: 0 18px; border: 1.5px solid var(--revision-on-accent, #0b0d12); border-radius: 22px; cursor: pointer;
-      background: var(--revision-accent, #c6ff00); color: var(--revision-on-accent, #0b0d12); font: 600 15px/1 system-ui, -apple-system, sans-serif; }
+      background: var(--revision-accent, #dd4b39); color: var(--revision-on-accent, #0b0d12); font: 600 15px/1 system-ui, -apple-system, sans-serif; }
     button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     button:disabled { cursor: progress; }
     @media print { button { display: none; } }`);

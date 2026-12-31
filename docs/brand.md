@@ -43,7 +43,7 @@ The site uses the first.
 
 ### Treatment: Toolpath in lime
 
-On December 28, 2026 Nicholas changed the site's accent from lime to red `#DD4B39`. On the site, read red for lime in the rules below. Ink on red is 4.76 to 1 and red on white is 4.09 to 1. The clients' sheets and the app icons still use lime.
+On December 28, 2026 Nicholas changed the site's accent from lime to red `#DD4B39`. On December 31, 2026 he extended the change to the clients' sheets and the app icons. Read red for lime in the rules below. Ink on red is 4.76 to 1 and red on white is 4.09 to 1. The pen and the box keep their own red, `#FF3B30`.
 
 Nicholas chose the original Toolpath board with lime in place of orange, then asked for a pulse in the wordmark, for the line under it to run with the pulse, for both to follow the pointer, and for the board to be cut to what is needed to use the brand.
 

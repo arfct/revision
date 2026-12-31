@@ -2,14 +2,15 @@
 # requires-python = ">=3.11"
 # dependencies = ["shapely>=2"]
 # ///
-"""Writes the demo apps' and the Mac capture app's icons: `uv run scripts/gen-demo-icons.py`.
+"""Writes the demo apps' and the capture apps' icons: `uv run scripts/gen-demo-icons.py`.
 
 The mark is Revision's R at draft 15: a fixed outline over infill lines at 45 degrees
 (docs/research/2026-12-19-brand.md, "Mark"). The demos use it, with the colours swapped:
 
-- RevisionDemo and android/demo: lime R on ink.
-- MinimalDemo and android/minimal-demo: ink R on lime.
-- FeedbackCapture, the Mac app named Revision: lime R on ink, and a solid R for its menu bar item.
+- RevisionDemo and android/demo: red R on ink.
+- MinimalDemo and android/minimal-demo: ink R on red.
+- FeedbackCapture, the Mac app named Revision: red R on ink, and a solid R for its menu bar item.
+- android/capture, the Android app named Revision: red R on ink.
 
 Icon Composer and Android vector drawables take no SVG patterns, so the infill is cut to
 the letter here and written as plain filled paths.
@@ -23,7 +24,7 @@ from shapely.geometry import LineString, MultiPolygon, Polygon, box
 from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parent.parent
-LIME, INK = "#C6FF00", "#0B0D12"
+RED, INK = "#DD4B39", "#0B0D12"
 # Archivo 900, width 125, 98 px, on the brand's 120 px tile.
 R = ("M21.045 95V27.576H79.453Q86.999 27.576 92.046 30.712Q97.093 33.848 99.641 38.944Q102.189 44.04 102.189 49.92"
      "Q102.189 56.682 99.2 61.925Q96.211 67.168 90.429 70.304L103.757 95H76.415L66.223 73.93H45.251V95Z"
@@ -114,7 +115,7 @@ def menu_bar(app):
     write(image.parent / "Contents.json", json.dumps({"info": info}, indent=2) + "\n")
 
 
-def android(module, fg, bg):
+def android(module, fg, bg, mipmap="mipmap-anydpi-v26"):
     res = ROOT / "android" / module / "src/main/res"
     head = '<?xml version="1.0" encoding="utf-8"?>\n'
     # 108 dp canvas; launchers show the middle 72 dp and may crop to a 66 dp circle.
@@ -126,7 +127,7 @@ def android(module, fg, bg):
 </vector>
 ''')
     write(res / "values/colors.xml", f'{head}<resources>\n    <color name="launcher_background">{bg}</color>\n</resources>\n')
-    write(res / "mipmap-anydpi-v26/ic_launcher.xml", f'''{head}<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    write(res / mipmap / "ic_launcher.xml", f'''{head}<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
     <monochrome android:drawable="@drawable/ic_launcher_foreground" />
@@ -134,8 +135,9 @@ def android(module, fg, bg):
 ''')
 
 
-for app, module, fg, bg in (("RevisionDemo", "demo", LIME, INK), ("MinimalDemo", "minimal-demo", INK, LIME)):
+for app, module, fg, bg in (("RevisionDemo", "demo", RED, INK), ("MinimalDemo", "minimal-demo", INK, RED)):
     apple(app, fg, bg)
     android(module, fg, bg)
-apple("FeedbackCapture", LIME, INK)
+apple("FeedbackCapture", RED, INK)
 menu_bar("FeedbackCapture")
+android("capture", RED, INK, "mipmap-anydpi")

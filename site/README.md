@@ -49,7 +49,7 @@ The full spec is `docs/brand.md`. The rules the pages follow:
   red `#DD4B39`. There is no second accent.
 - Red is a fill with ink text on it, or a shape with an ink edge. It is never text and
   never a bare line on paper or bed: red on white is 4.09:1, and ink on red is 4.76:1.
-- The clients' sheets and app icons still use lime `#C6FF00`, so screenshots of them show lime.
+- The clients' sheets and app icons use the same red. The product screenshots in `site/img/` were taken before that change and show lime.
 - Type: Archivo (variable weight and width) for everything set in words, Martian Mono for
   code, labels and numbers. Self-hosted, `font-display: swap`. The wordmark font is preloaded.
 - One scheme, light. The red rule is written for light grounds, and the spec has no dark

@@ -28,7 +28,7 @@ struct ReportPDF {
     /// US Letter, in points.
     static let page = CGSize(width: 612, height: 792)
     static let margin: CGFloat = 40
-    static let accent = CGColor(red: 0xc6 / 255, green: 1, blue: 0, alpha: 1)
+    static let accent = CGColor(red: 0xdd / 255, green: 0x4b / 255, blue: 0x39 / 255, alpha: 1)
     static let ink = CGColor(red: 0x0b / 255, green: 0x0d / 255, blue: 0x12 / 255, alpha: 1)
     static let gray = CGColor(red: 0.43, green: 0.43, blue: 0.45, alpha: 1)
 

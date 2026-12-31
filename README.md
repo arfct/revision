@@ -369,7 +369,7 @@ The web sheet's source is `client/feedback.js`, with types in `client/feedback.d
 
 ### Theme
 
-Comment markers, the selected tool and the sheet's main button take one accent, with a second colour for the text and edge on it. The defaults are Revision lime `#c6ff00` and ink `#0b0d12`. Set two custom properties on the widget or any ancestor to change them:
+Comment markers, the selected tool and the sheet's main button take one accent, with a second colour for the text and edge on it. The defaults are Revision red `#dd4b39` and ink `#0b0d12`. Set two custom properties on the widget or any ancestor to change them:
 
 ```css
 feedback-widget { --revision-accent: #4f46e5; --revision-on-accent: #fff; }

@@ -3,7 +3,7 @@
 // it was made. Changes to the widget's visual language belong there first.
 
 export const INK = "#ff3b30";
-export const NOTE = "#c6ff00";
+export const NOTE = "#dd4b39";
 export const NOTE_EDGE = "#0b0d12";
 
 export const STYLE = `

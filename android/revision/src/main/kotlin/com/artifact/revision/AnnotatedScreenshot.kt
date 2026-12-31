@@ -88,7 +88,7 @@ internal fun AnnotatedScreenshot(
                 val topLeft = Offset((c.x * size.width).toFloat(), (c.y * size.height).toFloat())
                 val s = GSize((cw * size.width).toFloat(), (ch * size.height).toFloat())
                 drawRoundRect(RevisionAccent.copy(alpha = 0.12f), topLeft, s, corner)
-                // A lime line with an ink edge on both sides, so it reads on any screenshot.
+                // An accent line with an ink edge on both sides, so it reads on any screenshot.
                 val line = (if (i == focused) 3.dp else 2.dp).toPx()
                 val inset = Offset(line / 2, line / 2)
                 val inner = GSize(s.width - line, s.height - line)
@@ -99,7 +99,7 @@ internal fun AnnotatedScreenshot(
                 val line = 2.dp.toPx()
                 val topLeft = Offset((r.minX * size.width).toFloat(), (r.minY * size.height).toFloat())
                 val s = GSize((r.width * size.width).toFloat(), (r.height * size.height).toFloat())
-                // Solid ink under the dashed lime line.
+                // Solid ink under the dashed accent line.
                 drawRoundRect(RevisionOnAccent, topLeft, s, corner, style = Stroke(line + 3.dp.toPx()))
                 drawRoundRect(RevisionAccent, topLeft, s, corner, style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))))
             }

@@ -33,7 +33,17 @@
 	</dict>
 	<key>NSScreenCaptureUsageDescription</key>
 	<string>Revision takes a picture of the window, region or screen you choose, only when you ask, to attach to your report.</string>
+	<key>RevisionCommit</key>
+	<string>$(REVISION_COMMIT)</string>
 	<key>RevisionRelay</key>
 	<string>$(REVISION_RELAY)</string>
+	<key>SUAutomaticallyUpdate</key>
+	<true/>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://arfct.github.io/revision/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>XXZ+E0Jx+7qvLF7j2+U/hqt/ScGKyRN3zy9eu0yqBE0=</string>
 </dict>
 </plist>

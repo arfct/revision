@@ -3,7 +3,8 @@
 //   node scripts/site-card.mjs
 // Needs Google Chrome; CHROME names another binary.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -50,3 +51,11 @@ try {
 }
 const png = readFileSync(out);
 console.log(`Wrote ${path.relative(root, out)}: ${png.readUInt32BE(16)} x ${png.readUInt32BE(20)}, ${png.length} bytes.`);
+
+// Chat apps keep a card by its address, so the address changes with the picture.
+const version = createHash("sha256").update(png).digest("hex").slice(0, 8);
+for (const file of [...readdirSync(site).filter((name) => name.endsWith(".html")), "r/index.html"]) {
+  const page = path.join(site, file), before = readFileSync(page, "utf8");
+  const after = before.replace(/(\/img\/card\.png)(\?v=[0-9a-f]+)?"/g, `$1?v=${version}"`);
+  if (after !== before) writeFileSync(page, after);
+}

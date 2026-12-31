@@ -390,14 +390,18 @@ struct RevisionEditView: View {
         }
         #endif
         ToolbarItem(placement: .confirmationAction) {
-            Button("Send", systemImage: "paperplane") {
+            Button {
                 collapse()
                 model.goToConfirm()
+            } label: {
+                // In a toolbar the glass style picks black or white for a plain symbol. It keeps a palette symbol's colour.
+                Label { Text("Send") } icon: {
+                    Image(systemName: "paperplane").symbolRenderingMode(.palette).foregroundStyle(Color.revisionOnAccent, Color.revisionOnAccent)
+                }
             }
             .disabled(model.preparing)
             .buttonStyle(.glassProminent)
             .tint(.revisionAccent)
-            .foregroundStyle(Color.revisionOnAccent)
         }
         ToolbarItemGroup(placement: Self.toolsPlacement) {
             toolButton(.comment, symbol: "text.bubble", label: "Comment")

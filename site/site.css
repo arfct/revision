@@ -1,5 +1,5 @@
 /* The Revision site. Brand spec: site/README.md, "Brand".
-   One scheme, light. Red (#DD4B39) is a fill with ink text on it or an ink edge round it.
+   One scheme, light. Red (#FF3E2F) is a fill with ink text on it or an ink edge round it.
    It is never text or a bare line on paper or bed. There is no second accent. */
 
 @font-face { font-family: "Archivo"; src: url(fonts/archivo-wdth.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
@@ -7,11 +7,12 @@
 
 :root {
   color-scheme: light;
-  --ink: #0B0D12; --bed: #F3F5F9; --paper: #FFFFFF; --rule: #D5DAE3; --grid: #E3E7EE; --grey: #5B6474; --text-2: #252A35; --layer: #4A5261; --accent: #DD4B39;
+  --ink: #0B0D12; --bed: #F3F5F9; --paper: #FFFFFF; --rule: #D5DAE3; --grid: #E3E7EE; --grey: #5B6474; --text-2: #252A35; --layer: #4A5261; --accent: #FF3E2F;
   --sans: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px; --space-24: 24px; --space-32: 32px; --space-48: 48px; --space-64: 64px;
 }
+@supports (color: color(display-p3 0 0 0)) { :root { --accent: color(display-p3 0.9248 0.3131 0.238); } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; background: var(--bed); }
@@ -324,7 +325,7 @@ strong { font-weight: 700; }
    Draft 16 is the page above with no data-draft attribute. The hero box, the word's size and the line keep
    their geometry in every draft, so the word does not move as the drafts change.
    1 Helvetica. 2 the blue look. 3 copy. 4 Archivo. 5 the wide 900 word. 6 the bed, square edges and Martian Mono.
-   7 four layers, lime. 8 eight layers and the fill. 9 fourteen layers and the run of drafts. 10 red, with no
+   7 four layers, orange. 8 eight layers and the fill. 9 fourteen layers and the run of drafts. 10 red, with no
    ink edge. 11 the red rules and the line. 12 the nozzle label. 13 to 15 copy. 16 the pass and its tick. */
 .strata .fut { visibility: hidden; }
 :root:is([data-draft="1"],[data-draft="2"],[data-draft="3"]) { --sans: Helvetica, Arial, sans-serif; }
@@ -333,7 +334,7 @@ strong { font-weight: 700; }
 :root:is([data-draft="2"],[data-draft="3"],[data-draft="4"],[data-draft="5"]) { --ink: #202124; --bed: #F8F9FA; --rule: #DADCE0; --grey: #5F6368; --text-2: #3C4043; --accent: #8AB4F8; --link: #1A73E8; --lift: 0 1px 2px rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15); }
 :root[data-draft="4"] { --wm: 700; --wdip: 500; --wd: 100; }
 :root[data-draft="6"] { --accent: #8AB4F8; }
-:root:is([data-draft="7"],[data-draft="8"],[data-draft="9"]) { --accent: #C6FF00; }
+:root:is([data-draft="7"],[data-draft="8"],[data-draft="9"]) { --accent: #FF4D00; }
 
 :root:is([data-draft="1"],[data-draft="2"],[data-draft="3"],[data-draft="4"],[data-draft="5"]) body { background-image: none; }
 :root:is([data-draft="1"],[data-draft="2"],[data-draft="3"],[data-draft="4"],[data-draft="5"]) a { color: var(--link); }

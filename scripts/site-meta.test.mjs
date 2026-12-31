@@ -1,10 +1,13 @@
 // Every page that can be shared carries the tags a link preview is built from.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const read = (file) => readFileSync(new URL(`../site/${file}`, import.meta.url));
 const ORIGIN = "https://revision.fyi";
+// scripts/site-card.mjs writes this, so a chat app fetches the card again when it changes.
+const CARD = `${ORIGIN}/img/card.png?v=${createHash("sha256").update(read("img/card.png")).digest("hex").slice(0, 8)}`;
 const PAGES = { "index.html": "/", "setup.html": "/setup", "docs.html": "/docs", "agents.html": "/agents", "download.html": "/download", "privacy.html": "/privacy", "support.html": "/support" };
 
 for (const file of [...Object.keys(PAGES), "r/index.html"]) {
@@ -15,7 +18,7 @@ for (const file of [...Object.keys(PAGES), "r/index.html"]) {
     assert.ok(meta("description"));
     assert.equal(meta("og:description"), meta("description"));
     assert.equal(meta("og:site_name"), "Revision");
-    assert.equal(meta("og:image"), `${ORIGIN}/img/card.png`);
+    assert.equal(meta("og:image"), CARD);
     assert.ok(meta("og:image:alt"));
     assert.equal(meta("twitter:card"), "summary_large_image");
     // A status page has one file for every id, so it names no address of its own.

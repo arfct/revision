@@ -1,6 +1,6 @@
 # Revision: brand
 
-The spec the site in `site/` follows. Copied from `docs/research/2026-12-19-brand.md` on branch `brand-exploration` (sections "Round two: Revision" and "Chosen treatment, revised: Toolpath in lime"), so that this branch stands alone. The moodboards, the generator and the recordings named below live on that branch under `brand/`.
+The spec the site in `site/` follows. Copied from `docs/research/2026-12-19-brand.md` on branch `brand-exploration`, so that this branch stands alone. The moodboards, the generator and the recordings live on that branch under `brand/`. They show an accent that is no longer used.
 
 Revision is the name of the presentation. The repo is `arfct/revision` and the packages are Revision and `com.artifact.revision`. The rest of the code keeps its names: the element is `<feedback-widget>`, and the API says `reports`. `site/docs.html` has the list of where a word and an identifier differ.
 
@@ -41,18 +41,11 @@ Under the tagline, one of:
 
 The site uses the first.
 
-### Treatment: Toolpath in lime
+### Treatment: Toolpath in red
 
-On December 28, 2026 Nicholas changed the site's accent from lime to red `#DD4B39`. On the site, read red for lime in the rules below. Ink on red is 4.76 to 1 and red on white is 4.09 to 1. The clients' sheets and the app icons still use lime.
+The accent is `red-600` from Quantum's Euclid palette, set by Nicholas on December 31, 2026 for the site, the clients' sheets and the app icons. Use the Display P3 form where the format takes one. The pen and the box keep their own red, `#FF3B30`.
 
-Nicholas chose the original Toolpath board with lime in place of orange, then asked for a pulse in the wordmark, for the line under it to run with the pulse, for both to follow the pointer, and for the board to be cut to what is needed to use the brand.
-
-Files:
-
-- Board: `brand/revision-toolpath-lime/index.html`. Generator: `brand/tools/toolpath_lime.py`. Edit the generator and rebuild with `python3 brand/tools/build-revision.py toolpath_lime`.
-- Still: `brand/screenshots/revision-toolpath-lime.png`.
-- Idle pass: `revision-toolpath-lime-hero.mp4` and `.gif`, two cycles.
-- Pointer: `revision-toolpath-lime-cursor.mp4`, `.gif` and `revision-toolpath-lime-cursor-frames.png`.
+Nicholas chose the Toolpath board, then asked for a pulse in the wordmark, for the line under it to run with the pulse, for both to follow the pointer, and for the board to be cut to what is needed to use the brand.
 
 **Mark.**
 
@@ -66,14 +59,14 @@ Files:
 - Paper `#FFFFFF`: panels.
 - Rule `#D5DAE3`: hairlines.
 - Grey `#5B6474`: captions.
-- Lime `#C6FF00`: an open revision and the newest draft.
+- Red `color(display-p3 0.9248 0.3131 0.238)`, `#FF3E2F` in sRGB: an open revision and the newest draft.
 
-Lime on white has a contrast ratio near 1.2 to 1.
+Red on white is 3.51 to 1. Ink on red is 5.54 to 1.
 
-- Lime is a fill with ink text on it or an ink edge round it.
-- Lime is never text or a bare line on paper or bed. Lime text is allowed on ink.
-- A lime line on a light ground is drawn as a wider ink line with the lime line on top.
-- When the author says keep, lime turns to ink.
+- Red is a fill with ink text on it or an ink edge round it.
+- Red is never text or a bare line on paper or bed. Red text is allowed on ink.
+- A red line on a light ground is drawn as a wider ink line with the red line on top.
+- When the author says keep, red turns to ink.
 - There is no second accent.
 
 **Type.**
@@ -89,7 +82,7 @@ Lime on white has a contrast ratio near 1.2 to 1.
 - Each letter sits in a box as wide as its 900 form, so no letter moves while it thins.
 - The R icon does not take part.
 
-**The line.** The rule under the hero wordmark carries one lime tick with an ink edge. The tick is the head: it sits under the letter at the bottom of the dip. In idle it enters from beyond the left end of the rule, crosses in step with the pulse, leaves past the right end and stays out of sight for the 3.25 s rest. It re-enters from the left, so the loop has no visible return.
+**The line.** The rule under the hero wordmark carries one red tick with an ink edge. The tick is the head: it sits under the letter at the bottom of the dip. In idle it enters from beyond the left end of the rule, crosses in step with the pulse, leaves past the right end and stays out of sight for the 3.25 s rest. It re-enters from the left, so the loop has no visible return.
 
 **Pointer.** Hero wordmark only. The nav and tile wordmarks keep the CSS pass.
 
@@ -102,14 +95,14 @@ Lime on white has a contrast ratio near 1.2 to 1.
 
 **Recording hooks.** `?t=seconds` paints one exact frame. `?cursor=x` places a pointer at client x. `?shot=wave` prints each letter's weight under it. `window.__rev(t)` steps the page to time t, and `window.__revHead()` returns the head position, mode and face weights.
 
-**Product moment.** The board shows one: three revisions marked on draft 14 of a sample app, and the prompt "Draft 15 is ready. Keep or revise again?" with the value before and after. Each marked element has an ink, lime, ink outline and a tag with its address. 14.1 is the first revision on draft 14.
+**Product moment.** The board shows one: three revisions marked on draft 14 of a sample app, and the prompt "Draft 15 is ready. Keep or revise again?" with the value before and after. Each marked element has an ink, red, ink outline and a tag with its address. 14.1 is the first revision on draft 14.
 
 **Cut from the board.** The nav bar, the title block, the zone numbers, the section headings and their paragraphs, the three-width type sample and the code sample, the font credit lines, the Trace, Mask and Add a view tools, the activity log, the run of drafts, the vocabulary grid, the four motion panels, the Pass spec panel and the footer. The vocabulary is one sentence under the product moment.
 
 **Risks.**
 
-- Lime is a common accent on developer tools. The extruded wordmark and the turning infill have to carry the identity.
-- Every lime element needs an ink edge in every client.
+- Red also means an error in many tools. The extruded wordmark and the turning infill have to carry the identity.
+- Every red element needs an ink edge in every client.
 - Per-letter weight animation lays out text on every frame. It is used on eight letters and should not be used on body text.
 - Without variable font support the wordmark holds at 900.
 
@@ -129,4 +122,4 @@ Lime on white has a contrast ratio near 1.2 to 1.
 - The nav wordmark runs the CSS pass. The hero wordmark runs the pass from `site.js` (the block headed "Pass") with the pointer behaviour above. `site/index.html` holds the 16 rows of letters between the `hero:start` and `hero:end` comments; `python3 scripts/site-hero.py` rewrites them.
 - Recording hooks on the home page: `?t=seconds` and `?cursor=x`, read only when present. `window.__rev(t)` and `window.__revHead()` are defined for the recorder.
 - Favicon: the hatched R at draft 15's angle, `site/favicon.svg`.
-- Drafts: the home page keeps its 15 earlier drafts and plays them once at load, draft 1 to draft 16 in 3 s. `site/draft.js` sets draft 1 before first paint. With reduced motion the page opens at draft 16. `?draft=n` holds one. The pointer does not pick drafts; on the hero word it moves the pass only. The styles are the "Drafts" block at the end of `site.css` and the copy is `drafts()` in `site.js`. The earlier drafts are invented for this page and are not the site's history. They break the colour rules above on purpose: drafts 7 to 9 are lime, and draft 10 is red without its ink edge. The name is Revision in every draft, and the pass runs only in draft 16: arriving there starts it from the left end.
+- Drafts: the home page keeps its 15 earlier drafts and plays them once at load, draft 1 to draft 16 in 3 s. `site/draft.js` sets draft 1 before first paint. With reduced motion the page opens at draft 16. `?draft=n` holds one. The pointer does not pick drafts; on the hero word it moves the pass only. The styles are the "Drafts" block at the end of `site.css` and the copy is `drafts()` in `site.js`. The earlier drafts are invented for this page and are not the site's history. They break the colour rules above on purpose: drafts 7 to 9 are orange `#FF4D00`, and draft 10 is red without its ink edge. The name is Revision in every draft, and the pass runs only in draft 16: arriving there starts it from the left end.

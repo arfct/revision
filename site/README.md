@@ -25,7 +25,7 @@ picture is a capture of the product, converted to WebP:
 
 - `loop-*.webp`: `test/capture-loop.mjs`, which marks the app in `test/orbit/` with the real
   extension, sends to the real local relay and waits for Claude Code to edit the code. The text
-  on the page (55 seconds, the agent's reply) comes from the run on December 28, 2026. A new run
+  on the page (46 seconds, the agent's reply) comes from the run on December 31, 2026. A new run
   gives a new time, reply and edit, so change the text with the pictures.
 - `ipad-pencil.webp`: the Apple demo in the iPad simulator with `REVISION_SAMPLE=pencil`.
 - `iphone-sheet.webp`, `android-sheet.webp`: the demo apps with the `pins-collapsed` sample.
@@ -33,7 +33,8 @@ picture is a capture of the product, converted to WebP:
 - `mac-sheet.webp`: `apple/FeedbackCapture/screenshots/sheet.png`.
 
 `img/card.png` is the picture a shared link shows. `node scripts/site-card.mjs` renders it
-from the wordmark in `index.html`: run it when the wordmark, tagline or draft number changes.
+from the wordmark in `index.html`: run it when the wordmark, tagline or draft number changes. It also writes the picture's hash into
+each page's `og:image` address (`card.png?v=…`), because chat apps keep a card by its address.
 Every page except `404.html` carries Open Graph tags that repeat its title and description,
 and `scripts/site-meta.test.mjs` fails when they differ. Addresses in them are absolute, at
 `https://revision.fyi/`; `scripts/build-beta.mjs` moves them under `/beta` for the review copy.
@@ -46,10 +47,10 @@ The full spec is `docs/brand.md`. The rules the pages follow:
 - Words in prose and UI text: draft, revision, change, iterator, author, keep, revise again.
   Identifiers are not renamed. `docs.html#words` lists where a word and an identifier differ.
 - Palette: ink `#0B0D12`, bed `#F3F5F9`, paper `#FFFFFF`, rule `#D5DAE3`, grey `#5B6474`,
-  red `#DD4B39`. There is no second accent.
+  red `color(display-p3 0.9248 0.3131 0.238)`, `#FF3E2F` in sRGB. There is no second accent.
 - Red is a fill with ink text on it, or a shape with an ink edge. It is never text and
-  never a bare line on paper or bed: red on white is 4.09:1, and ink on red is 4.76:1.
-- The clients' sheets and app icons still use lime `#C6FF00`, so screenshots of them show lime.
+  never a bare line on paper or bed: red on white is 3.51:1, and ink on red is 5.54:1.
+- The clients' sheets and app icons use the same red.
 - Type: Archivo (variable weight and width) for everything set in words, Martian Mono for
   code, labels and numbers. Self-hosted, `font-display: swap`. The wordmark font is preloaded.
 - One scheme, light. The red rule is written for light grounds, and the spec has no dark

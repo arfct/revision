@@ -62,9 +62,10 @@ const MAX_IMAGE_BYTES = 9.5 * 1024 * 1024;
 const INK = "#ff3b30";
 // The theme: the accent fills comment markers and the sheet's filled buttons, and the on-accent colour is
 // their text and edge. A page sets --revision-accent and --revision-on-accent on the widget or any ancestor.
-// The defaults are Revision lime and ink. Lime alone has a contrast near 1.2 to 1 on white, so every accent
+// The defaults are Revision red and ink. A page may set an accent too light to read on white, so every accent
 // fill keeps an on-accent edge.
-const NOTE = "#c6ff00";
+const NOTE = "#ff3e2f";
+const NOTE_P3 = "color(display-p3 0.9248 0.3131 0.238)";
 const NOTE_EDGE = "#0b0d12";
 // A press that moves less than this many CSS pixels is a tap, not a drag.
 const TAP_SLOP = 8;
@@ -112,6 +113,7 @@ function absorbSignIn() {
 
 const STYLE = `
 :host { --fb-bg: #fff; --fb-fg: #1d1d1f; --fb-muted: #6e6e73; --fb-line: #d2d2d7; --fb-radius: 14px; --fb-note: var(--revision-accent, ${NOTE}); --fb-note-edge: var(--revision-on-accent, ${NOTE_EDGE}); }
+@supports (color: color(display-p3 0 0 0)) { :host { --fb-note: var(--revision-accent, ${NOTE_P3}); } }
 :host([data-feedback-page-theme="light"]) { --fb-bg: #1c1c1e; --fb-fg: #f5f5f7; --fb-muted: #ababaf; --fb-line: #48484b; --fb-stage: #27282b; color-scheme: dark; }
 :host([data-feedback-page-theme="dark"]) { --fb-stage: #e9e9ed; color-scheme: light; }
 dialog { box-sizing: border-box; width: min(560px, 100vw - 32px); max-height: calc(100svh - 32px); padding: 0; border: none; border-radius: var(--fb-radius);
@@ -155,14 +157,14 @@ textarea { box-sizing: border-box; width: 100%; height: 88px; resize: none; font
 .note-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note-list button { font-size: 13px; }
 .marks { position: absolute; inset: 0; pointer-events: none; }
-/* Ink, lime, ink: the lime line keeps an ink edge on both sides, so it reads on any screenshot. */
+/* Ink, accent, ink: the accent line keeps an ink edge on both sides, so it reads on any screenshot. */
 .region { position: absolute; box-sizing: border-box; border: 3px solid var(--fb-note); background: color-mix(in srgb, var(--fb-note) 10%, transparent); box-shadow: 0 0 0 1.5px var(--fb-note-edge), inset 0 0 0 1.5px var(--fb-note-edge); }
 .region.active { background: color-mix(in srgb, var(--fb-note) 22%, transparent); }
 /* A 44px target around a 28px dot; a region's badge sits on its top-left corner. */
 .mark { position: absolute; width: 44px; min-height: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; pointer-events: auto; background: none; }
 .mark span { box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--fb-note-edge); border-radius: 50%; background: var(--fb-note); color: var(--fb-note-edge); font: 700 14px/1 system-ui, sans-serif; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7), 0 1px 4px rgb(0 0 0 / 0.4); }
 .mark.area span { border-radius: 3px; }
-/* The comment being edited: a second lime band and ink edge round the marker. */
+/* The comment being edited: a second accent band and ink edge round the marker. */
 .mark.active span { box-shadow: 0 0 0 3px var(--fb-note), 0 0 0 5px var(--fb-note-edge), 0 1px 4px 5px rgb(0 0 0 / 0.4); }
 .sender { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--fb-muted); font-size: 13px; }
 .sender button { font-size: 13px; }

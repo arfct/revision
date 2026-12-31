@@ -164,7 +164,7 @@ async function confirmApp(env: Env, fields: Required<Pick<State, "product" | "re
   headers.append("Set-Cookie", `${CONFIRM_COOKIE}=${nonce}; Path=/v1/auth/confirm; Max-Age=${STATE_TTL_SECONDS}; HttpOnly; Secure; SameSite=Strict`);
   if (setCookie) headers.append("Set-Cookie", setCookie);
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Sign in</title>
-<style>body{font:17px/1.45 system-ui,sans-serif;max-width:22rem;margin:18vh auto 0;padding:0 1.5rem}h1{font-size:1.4rem;line-height:1.25}p{overflow-wrap:anywhere}button{font:inherit;font-weight:600;width:100%;padding:.8rem;border:0;border-radius:.75rem;background:#c6ff00;color:#0b0d12}small{opacity:.7}</style>
+<style>body{font:17px/1.45 system-ui,sans-serif;max-width:22rem;margin:18vh auto 0;padding:0 1.5rem}h1{font-size:1.4rem;line-height:1.25}p{overflow-wrap:anywhere}button{font:inherit;font-weight:600;width:100%;padding:.8rem;border:0;border-radius:.75rem;background:#ff3e2f;background:color(display-p3 0.9248 0.3131 0.238);color:#0b0d12}small{opacity:.7}</style>
 <h1>Send feedback as @${html(fields.login)}?</h1>
 <p>The app <b>${html(app)}</b> will send feedback to ${html(fields.product)} with your GitHub login.</p>
 <form method="post" action="/v1/auth/confirm"><input type="hidden" name="ticket" value="${ticket}"><button>Continue</button></form>

@@ -3,13 +3,16 @@
 // it was made. Changes to the widget's visual language belong there first.
 
 export const INK = "#ff3b30";
-export const NOTE = "#c6ff00";
+// NOTE is for canvases; NOTE_P3 is the same red for the page.
+export const NOTE = "#ff3e2f";
+const NOTE_P3 = "color(display-p3 0.9248 0.3131 0.238)";
 export const NOTE_EDGE = "#0b0d12";
 
 export const STYLE = `
 :host { all: initial; position: fixed !important; inset: 0 !important; z-index: 2147483647 !important; display: block !important;
   --fb-bg: #fff; --fb-fg: #1d1d1f; --fb-muted: #6e6e73; --fb-line: #d2d2d7; --fb-accent: #1d1d1f; --fb-accent-fg: #fff; --fb-note: ${NOTE}; --fb-note-edge: ${NOTE_EDGE}; --fb-stage: #27282b;
   font: 15px/1.4 system-ui, -apple-system, sans-serif; color: var(--fb-fg); color-scheme: light; }
+@supports (color: color(display-p3 0 0 0)) { :host { --fb-note: ${NOTE_P3}; } }
 :host([data-theme="dark"]) { --fb-bg: #1c1c1e; --fb-fg: #f5f5f7; --fb-muted: #ababaf; --fb-line: #48484b; --fb-accent: #f5f5f7; --fb-accent-fg: #1c1c1e; --fb-stage: #27282b; color-scheme: dark; }
 :host([data-theme="light"]) { --fb-stage: #e9e9ed; }
 :host([data-mode="away"]) { inset: auto 0 16px 0 !important; pointer-events: none; }

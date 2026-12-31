@@ -21,8 +21,19 @@ public struct KeychainTokenStore: RevisionTokenStore {
     ///   every app of your organization lists in its Keychain Sharing entitlement. One sign-in on the
     ///   device then serves all of them. nil keeps the token to this app.
     public init(relay: URL, accessGroup: String? = nil) {
+        self.init(relay: relay, accessGroup: accessGroup, app: Bundle.main.bundleIdentifier)
+    }
+
+    init(relay: URL, accessGroup: String?, app: String?) {
         self.accessGroup = accessGroup
-        service = "com.artifact.revision.token.\(relay.host ?? "relay")\(relay.port.map { ":\($0)" } ?? "")"
+        var service = "com.artifact.revision.token.\(relay.host ?? "relay")\(relay.port.map { ":\($0)" } ?? "")"
+        #if os(macOS)
+        // Without an access group, every Mac app shares one login keychain, and an item trusts only
+        // the app that made it. Under a shared name another app gets a password prompt on reading
+        // it, and can't replace it on sign-in.
+        if accessGroup == nil, let app { service += ".\(app)" }
+        #endif
+        self.service = service
     }
 
     /// Whether other apps can read this item: an access group, or a Mac app outside the sandbox.

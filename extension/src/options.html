@@ -9,7 +9,18 @@
 <body>
 <main>
   <h1>Revision</h1>
-  <p class="hint">Copying, saving and sharing an image or a PDF always work. To send reports, set up one or both of these.</p>
+  <p class="hint">Copying, saving and sharing an image or a PDF always work. To send reports, set up an agent on this computer, a hosted relay, or both.</p>
+
+  <section aria-labelledby="mac-title" id="mac" hidden>
+    <h2 id="mac-title">Revision for Mac</h2>
+    <p class="hint">The Mac app captures the pages Chrome keeps extensions out of, and can ask for the address of the page you click on. Nothing about a page is sent until you click. Chrome asks you to allow the connection.</p>
+    <p id="mac-state" role="status">Checking…</p>
+    <div class="row">
+      <button type="button" class="primary" id="mac-on" hidden>Connect to Revision for Mac</button>
+      <button type="button" id="mac-check" hidden>Check again</button>
+      <button type="button" id="mac-off" hidden>Disconnect</button>
+    </div>
+  </section>
 
   <section aria-labelledby="local-title">
     <h2 id="local-title">Agent on this computer</h2>

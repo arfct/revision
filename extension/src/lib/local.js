@@ -144,14 +144,18 @@ export async function unpair() {
 
 // ---- handoffs
 
-/** The newest request from the Mac app for a page's context, or null. @param {LocalRelay} relay */
+// `relay` is the local relay or the direct connection of lib/mac.js.
+
+/** @typedef {LocalRelay | import("./mac.js").MacLink} Link */
+
+/** The newest request from the Mac app for a page's context, or null. @param {Link} relay */
 export async function contextRequest(relay) {
   if (!relay.capabilities?.includes("handoff")) return null;
   const { handoffs = [] } = await relay.call("/local/v1/handoffs?kind=context&state=queued");
   return handoffs.sort((/** @type {any} */ a, /** @type {any} */ b) => Date.parse(b.capturedAt) - Date.parse(a.capturedAt))[0] ?? null;
 }
 
-/** @param {LocalRelay} relay @param {string} id @param {object} answer */
+/** @param {Link} relay @param {string} id @param {object} answer */
 export function answerContext(relay, id, answer) {
   return relay.call(`/local/v1/handoffs/${encodeURIComponent(id)}/answer`, { method: "POST", body: answer });
 }
@@ -159,7 +163,7 @@ export function answerContext(relay, id, answer) {
 /**
  * Asks the Mac app to capture this window. Chrome gives no address or title for its own
  * pages without the tabs permission, so `page` is often left out.
- * @param {LocalRelay} relay @param {{ url?: string, title?: string }} tab
+ * @param {Link} relay @param {{ url?: string, title?: string }} tab
  */
 export function requestCapture(relay, { url, title }) {
   const { version } = ext.runtime.getManifest();
@@ -178,7 +182,7 @@ export function requestCapture(relay, { url, title }) {
  * Tells the Mac app which keys open this extension while a window of this browser has focus,
  * so its global hotkey leaves the same keys alone. Empty when no window has focus. The
  * sender tells two browsers or profiles apart: one's late goodbye must not end the other's turn.
- * @param {LocalRelay} relay @param {string} keys as Chrome shows them, such as ⇧⌘2
+ * @param {Link} relay @param {string} keys as Chrome shows them, such as ⇧⌘2
  */
 export async function tellShortcut(relay, keys) {
   if (!relay.capabilities?.includes("shortcut")) return;

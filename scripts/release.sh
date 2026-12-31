@@ -124,6 +124,9 @@ if [ -z "$dry" ] && [ -f "$site/appcast.xml" ]; then
   done
 fi
 
+# The extension the app carries, numbered as the store's package of this commit would be.
+[ -d extension/node_modules ] || npm --prefix extension ci
+npm --prefix extension run --silent stage:mac -- --build "${build%%.*}"
 (cd "$project" && xcodegen generate --quiet)
 xcodebuild -quiet -project "$project/FeedbackCapture.xcodeproj" -scheme FeedbackCapture -configuration Release \
   -destination "generic/platform=macOS" -archivePath "$archive" -clonedSourcePackagesDirPath "$packages" \
@@ -133,6 +136,9 @@ xcodebuild -quiet -project "$project/FeedbackCapture.xcodeproj" -scheme Feedback
 plist=$archive/Products/Applications/Revision.app/Contents/Info.plist
 [ "$(plutil -extract CFBundleVersion raw "$plist")" = "$build" ] || fail "the app isn't numbered $build"
 [ "$(plutil -extract RevisionRelay raw "$plist")" = "$relay" ] || fail "the app's relay isn't $relay"
+
+carried=$archive/Products/Applications/Revision.app/Contents/Resources/Extension/manifest.json
+[ "$(plutil -extract version raw "$carried")" = "$(plutil -extract version raw extension/manifest.json).${build%%.*}" ] || fail "the app's extension isn't numbered ${build%%.*}"
 
 plutil -create xml1 "$work/export.plist"
 plutil -insert method -string developer-id "$work/export.plist"

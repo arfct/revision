@@ -1,13 +1,15 @@
 // Service worker. Opens the overlay on a user gesture (toolbar button, context menu,
 // Command-Shift-2 on a Mac, Alt+Shift+F elsewhere), captures the visible tab, answers the
 // overlay, builds the envelope and sends it, and retries reports that did not arrive. It also
-// makes every request to the local relay, passes captures and page context between this
-// browser and the Mac app, and tells that app which keys are the extension's.
+// makes every request to the local relay. Captures and page context pass between this browser
+// and the Mac app, which is told which keys are the extension's: directly when the app is
+// connected, else through the local relay, never both.
 
 import { ext } from "./lib/shim.js";
 import { detect, projectList } from "./lib/detect.js";
 import { buildEnvelope, MAX_SCREENSHOTS } from "./lib/envelope.js";
 import { answerContext, connect, contextRequest, currentPairing, explain, pollPairing, requestCapture, startPairing, tellShortcut, unpair } from "./lib/local.js";
+import { connectMac, disconnectMac, explainMac, older, onMacClosed } from "./lib/mac.js";
 import { dataUrlToBlob, deliver, flush, queue, sha256Hex } from "./lib/outbox.js";
 import { originOf, originPattern } from "./lib/net.js";
 import { RelayError, productsFor } from "./lib/products.js";
@@ -37,12 +39,50 @@ ext.commands.onCommand.addListener((command, tab) => { if (command === COMMAND &
 async function shareShortcut() {
   const { os } = await ext.runtime.getPlatformInfo();
   if (os !== "mac") return;
-  const relay = await connect();
-  if (relay.state !== "ready") return;
+  const mac = await macLink();
+  if ("bundled" in mac && mac.bundled) void reloadIfOld(mac.bundled);
+  if (mac.state !== "ready") return;
   // Asked after connecting, so a quick switch sends what is true at the end of it.
   const [commands, focused] = await Promise.all([ext.commands.getAll(), ext.windows.getLastFocused().catch(() => null)]);
   const keys = focused?.focused ? commands.find((c) => c.name === COMMAND)?.shortcut ?? "" : "";
-  await tellShortcut(relay, keys).catch(() => {});
+  await tellShortcut(mac, keys).catch(() => {});
+}
+
+/** The way to the Mac app. One is picked before anything is sent, so nothing arrives twice. @param {Promise<import("./lib/local.js").LocalRelay>} [relay] */
+async function macLink(relay) {
+  const direct = await connectMac();
+  if (direct.state !== "ready") return relay ?? connect();
+  await ext.storage.session.set({ macStep: 0 });
+  return direct;
+}
+
+// When the app quits or updates, an alarm looks for it again, with the outbox's back-off.
+// A click or a focus change finds it sooner.
+const MAC_ALARM = "mac-link";
+onMacClosed(async () => {
+  const { macStep = 0 } = await ext.storage.session.get("macStep");
+  await ext.storage.session.set({ macStep: macStep + 1 });
+  await ext.alarms.create(MAC_ALARM, { delayInMinutes: RETRY_DELAYS_MIN[Math.min(macStep, RETRY_DELAYS_MIN.length - 1)] });
+});
+
+/** Clicks and messages being worked on. */
+let working = 0;
+
+/**
+ * The Mac app replaces its unpacked copy on disk when it updates. Chrome runs the old one
+ * until a reload, which waits until nothing is open or being sent, and is tried once for
+ * each version in case Chrome loads another folder.
+ * @param {string} bundled the version of the copy on disk
+ */
+async function reloadIfOld(bundled) {
+  if (!older(VERSION, bundled)) return;
+  if ((await ext.management.getSelf()).installType !== "development") return;
+  if ((await read("reloadedFor")).reloadedFor === bundled) return;
+  const tabs = await ext.tabs.query({});
+  const open = await Promise.all(tabs.map((tab) => tab.id === undefined ? "absent" : overlayOpen(tab.id)));
+  if (working || flushing || open.includes("open")) return void (await ext.alarms.create(MAC_ALARM, { delayInMinutes: RETRY_DELAYS_MIN[0] }));
+  await write({ reloadedFor: bundled });
+  ext.runtime.reload();
 }
 
 // Retries queued reports on an alarm, which wakes the worker after Chrome has stopped it.
@@ -68,7 +108,10 @@ async function scheduleRetry() {
   await ext.storage.session.set({ retryStep: retryStep + 1 });
   await ext.alarms.create(RETRY_ALARM, { delayInMinutes: RETRY_DELAYS_MIN[Math.min(retryStep, RETRY_DELAYS_MIN.length - 1)] });
 }
-ext.alarms.onAlarm.addListener((alarm) => { if (alarm.name === RETRY_ALARM) void retrySoon(); });
+ext.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === RETRY_ALARM) void retrySoon();
+  if (alarm.name === MAC_ALARM) void shareShortcut();
+});
 
 /** @param {number} tabId */
 async function overlayOpen(tabId) {
@@ -106,12 +149,18 @@ async function capture(windowId) {
  */
 async function invoke(tab, byKeys = false) {
   if (tab.id === undefined) return;
-  const origin = originOf(tab.url);
-  const relay = await connect();
-  const wanted = relay.state === "ready" ? await contextRequest(relay).catch(() => null) : null;
-  if (wanted) await sendContext(relay, wanted, tab, origin);
-  else if (byKeys && origin && (await openOwn(tab.id))) { /* The page's own sheet is open. */ }
-  else if (!origin || !(await toggleOverlay(tab))) await handOver(relay, tab);
+  working++;
+  try {
+    const origin = originOf(tab.url);
+    const connecting = connect();
+    const [relay, mac] = await Promise.all([connecting, macLink(connecting)]);
+    const wanted = mac.state === "ready" ? await contextRequest(mac).catch(() => null) : null;
+    if (wanted) await sendContext(mac, relay, wanted, tab, origin);
+    else if (byKeys && origin && (await openOwn(tab.id))) { /* The page's own sheet is open. */ }
+    else if (!origin || !(await toggleOverlay(tab))) await handOver(mac, tab);
+  } finally {
+    working--;
+  }
   void retrySoon();
 }
 
@@ -176,13 +225,20 @@ async function tell(tabId, title, text) {
 
 const REFUSED = "Chrome doesn't let extensions capture this page. Revision for Mac can.";
 
-/** @param {import("./lib/local.js").LocalRelay} relay @param {chrome.tabs.Tab} tab */
-async function handOver(relay, tab) {
+/** @typedef {import("./lib/local.js").Link} Link */
+
+/** @param {Link} mac @param {chrome.tabs.Tab} tab */
+async function handOver(mac, tab) {
   const id = /** @type {number} */ (tab.id);
-  if (relay.state !== "ready") return tell(id, "This page can't be captured here", `${REFUSED} ${explain(relay)}`);
-  if (!relay.capabilities?.includes("handoff")) return tell(id, "This page can't be captured here", `${REFUSED} Your local relay can't pass the page to it.`);
+  if (mac.state !== "ready") {
+    const { state } = await connectMac();
+    if (state === "down") return tell(id, "Revision for Mac isn't running", `${REFUSED} Open it, then click again.`);
+    const off = mac.state === "off" ? "Connect to it in this extension's options." : explain(/** @type {import("./lib/local.js").LocalRelay} */ (mac));
+    return tell(id, "This page can't be captured here", `${REFUSED} ${off}`);
+  }
+  if (!mac.capabilities?.includes("handoff")) return tell(id, "This page can't be captured here", `${REFUSED} Your local relay can't pass the page to it.`);
   try {
-    await requestCapture(relay, tab);
+    await requestCapture(mac, tab);
     await badge(id, "", "Revision for Mac is capturing this window");
   } catch (e) {
     const { code, message } = /** @type {any} */ (e);
@@ -191,17 +247,17 @@ async function handOver(relay, tab) {
   }
 }
 
-/** Gives the Mac app this page's address and the elements under its pins. @param {import("./lib/local.js").LocalRelay} relay @param {any} wanted @param {chrome.tabs.Tab} tab @param {string | null} origin */
-async function sendContext(relay, wanted, tab, origin) {
+/** Gives the Mac app this page's address and the elements under its pins. The projects come from the local relay, when there is one. @param {Link} mac @param {import("./lib/local.js").LocalRelay} relay @param {any} wanted @param {chrome.tabs.Tab} tab @param {string | null} origin */
+async function sendContext(mac, relay, wanted, tab, origin) {
   const id = /** @type {number} */ (tab.id);
   if (!origin || !((await overlayOpen(id)) !== "absent" || (await inject(id)))) {
     return tell(id, "Revision for Mac is waiting for a page", "Chrome doesn't let extensions read this one. Type its address in Revision for Mac.");
   }
   try {
     const page = await ext.tabs.sendMessage(id, { type: "context", points: wanted.points ?? [] });
-    const projects = await localProjects(relay, origin);
+    const projects = relay.state === "ready" ? await localProjects(relay, origin).catch(() => []) : [];
     const products = projects.filter((p) => p.signals.length).map((p) => ({ product: p.product, relay: "local", evidence: p.signals }));
-    await answerContext(relay, wanted.id, { ...page, products });
+    await answerContext(mac, wanted.id, { ...page, products });
     await badge(id, "✓", "Sent this page's address to Revision for Mac");
     setTimeout(() => void badge(id, "", "").catch(() => {}), 4000);
   } catch (e) {
@@ -391,16 +447,23 @@ const pageHandlers = {
     return answer;
   },
   async unpair() { await unpair(); },
+  async mac() {
+    const { state, app } = await connectMac();
+    if (state === "ready") void shareShortcut();
+    return { state, text: explainMac(state, app) };
+  },
+  async macOff() { disconnectMac(); },
 };
 
 ext.runtime.onMessage.addListener((msg, sender, reply) => {
   const own = sender.url?.startsWith(ext.runtime.getURL(""));
   const handler = handlers[msg?.type] ?? (own ? pageHandlers[msg?.type] : undefined);
   if (!handler) return false;
+  working++;
   handler(msg, sender).then(
     (value) => reply({ ok: true, value }),
     (e) => reply({ ok: false, error: e instanceof Error ? e.message : String(e) }),
-  );
+  ).finally(() => { working--; });
   return true;
 });
 

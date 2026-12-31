@@ -9,7 +9,7 @@ The design is the plan's "macOS system capture" section and its `macos-system-ca
 - **Status item.** A menu bar icon with no Dock icon (`LSUIElement`). The menu has Capture Window, Capture Region, Capture Screen, Recent Reports (the last 10 sent, opening the issue or status page), Sign In with GitHub, Settings and Quit. The Dock icon shows only while the annotation window is open.
 - **Hotkey.** Command-Shift-2 by default, registered with Carbon `RegisterEventHotKey`, so it needs no Accessibility or Input Monitoring permission. It opens a window, region and screen chooser under the pointer. Pressing it again while the chooser is open repeats the last mode; W, R and S pick a mode, Return picks the last one, Escape cancels. It can be changed in Settings.
   - The hotkey is off while the app in front has Revision built in, so the keys go to that app. The menu says so, and its Capture items still work. An app has Revision when its `Info.plist` names a `RevisionRelay`; one that passes its relay to `Revision.configure` in code isn't recognized.
-  - The hotkey is also off while a browser is in front whose Chrome extension opens with the same keys. The extension then opens the page's own feedback sheet, or its overlay on a page without one. This needs the local relay running, and the extension turned on for it and paired. Without them the hotkey stays on in browsers. Safari and Firefox don't run the extension, so the hotkey stays on there.
+  - The hotkey is also off while a browser is in front whose Chrome extension opens with the same keys. The extension then opens the page's own feedback sheet, or its overlay on a page without one. This needs the extension connected to this app, or paired with a running local relay. Without them the hotkey stays on in browsers. Safari and Firefox don't run the extension, so the hotkey stays on there.
 - **Frontmost app.** Before any of the app's own UI appears, it records `NSWorkspace.shared.frontmostApplication` (or the last other app in front, if opening the menu made this app active): bundle id, name, and the version and build from that bundle's `Info.plist`. These fill `context.surface` (`kind` `app`, `bundleId`, `appName`, `windowTitle`) and `context.app` (`id`, `version`, `build`).
 - **Capture, with ScreenCaptureKit.**
   - Window: every normal on-screen window, front to back, with the recorded app's front window highlighted first. Moving the pointer highlights the window under it; a click captures it, Return captures the highlighted one. `SCScreenshotManager.captureImage` with a `desktopIndependentWindow` filter takes the window's own pixels, materials and Metal layers included. If the window picked belongs to another app, that app goes into the envelope instead.
@@ -25,7 +25,9 @@ The design is the plan's "macOS system capture" section and its `macos-system-ca
   - The relay is asked which project the app belongs to, with its bundle id and the path of its bundle. An agent that is listening is preselected, then a hosted product, then a project nobody listens to. When a hosted product matches too, "Also send to" adds it.
   - Both is two sends with one report id. The hosted copy has no `context.x-local`, and the local relay never gets the GitHub token. When the hosted product makes an issue, its address is added to the agent's copy.
   - A report for a relay that isn't running is kept in `~/Library/Application Support/com.artifact.feedback.capture/Outbox` and tried every 30 seconds. So is one half of "both" when only the other half was sent. The menu lists them under Waiting Reports, with Send Now and Discard. A report a relay refused is tried again only with Send Now.
-- **With the Chrome extension.** Both sides talk through the local relay.
+- **With the Chrome extension.** The app carries the extension, in `Contents/Resources/Extension`. Settings, Browser extension, copies it to `~/Library/Application Support/Revision/Browser Extension` and says how to load it: Chrome lets no app add an extension. After an update of the app the copy is replaced in one step, and the extension reloads into it.
+  - They talk through Chrome native messaging. `Contents/Helpers/revision-extension-host` passes messages between Chrome and a socket this app opens for its own user. Without it a paired local relay does the same ([the protocol](../../docs/protocols/local-agent.md), section 6).
+  - At each start the app writes `com.artifact.revision.json` into the `NativeMessagingHosts` folder of the Chromium browsers that have a data folder. It writes nothing while macOS runs it from a translocated path. A build made by hand doesn't replace the entry of an installed app that is still there.
   - After a capture of a Chromium browser, the send step says "Click Revision in Chrome's toolbar to fill this in." One click fills in the page's address and context, and the project is looked up by the page's origin. When the page's title is not part of the window's title, the send step asks "Is this the page?" instead.
   - On a page the extension can't capture, a click on it starts a window capture here with the browser's front window highlighted.
 - **Annotate and send.** Revision's sheet, through `Revision.present(image:scale:)`, which takes a `CGImage`. Up to 5 captures per report go through the kit's tray: "Add another screen" in the sheet, or any capture while a report is open, adds the next capture. Send builds a `ReportEnvelope` with the kit's v2 encoder and posts it with `RevisionRelay.send(_:attachments:token:)` as `POST /v2/reports`, one multipart part per screenshot (`report`, `shot-1`, ...). A retry of the same report keeps its envelope id, so it replays rather than filing twice. Changing the app, the destination or anything else in the report makes a new id.
@@ -34,14 +36,17 @@ The design is the plan's "macOS system capture" section and its `macos-system-ca
 ## Build
 
 ```sh
+(cd extension && npm ci && npm run stage:mac)
 cd apple/FeedbackCapture
 xcodegen generate
 xcodebuild -project FeedbackCapture.xcodeproj -scheme FeedbackCapture -configuration Debug build
 ```
 
+The build stops when the extension isn't staged, or is older than its source.
+
 The app is named Revision and builds as `Revision.app`; the folder, project and scheme keep the name FeedbackCapture. Its app icon and menu bar icon are written by `uv run scripts/gen-demo-icons.py`. Edit the script, not the files.
 
-`xcodebuild test` with the same project and scheme runs the tests of the local relay's client, the handoffs and the outbox against a `URLProtocol` stub. They have no host app. The protocol's proof, the envelopes and the send step's choices are tested in `apple/Revision` with `swift test`.
+`xcodebuild test` with the same project and scheme runs the tests of the local relay's client, the handoffs and the outbox against a `URLProtocol` stub. They have no host app. `npm run test:mac` in `extension/` tests the built app with the extension in Chromium. The protocol's proof, the envelopes and the send step's choices are tested in `apple/Revision` with `swift test`.
 
 The build is signed ad hoc for running on the Mac that built it, and never updates itself. `scripts/release.sh mac` makes the notarized one ([releasing](../../docs/releasing.md)).
 
@@ -65,6 +70,7 @@ It uses a scratch defaults domain, an in-memory token for a made-up `ada-lovelac
 | `permission-refused.png` | The window when the permission is off: System Settings or the system picker |
 | `sign-in.png` | Device-flow sign-in waiting for GitHub (a made-up code; no request is made) |
 | `settings.png` | Settings: shortcut, account, remembered destinations, relay, local relay |
+| `settings-extension.png` | Settings, Browser extension: a browser connected, and the steps open |
 | `sheet.png` | The annotation sheet on a capture, with a pin and a box |
 | `send-step.png` | The send step with the App and Destination rows |
 | `app-choices.png` | The App menu: None, the detected app, other running apps |
@@ -107,6 +113,13 @@ These need a person: Screen Recording can only be granted by hand, and this app 
 - [ ] Signed out, capture, draw, and choose Copy image: pasting in another app shows the image with its drawings. Repeat with two captures.
 - [ ] Choose Save to file…, cancel the panel (the send step is unchanged), then save. With two captures a folder is asked for.
 - [ ] Choose Share as PDF…, click outside the share menu (the send step is unchanged), then share to Mail and to AirDrop. Save as PDF… writes the same file.
+
+With Google Chrome and no local relay:
+
+- [ ] In Settings, Browser extension, choose Install and follow the three steps. Chrome asks once, and Settings shows the browser as connected.
+- [ ] Click the extension on `chrome://settings`: a window capture starts with Chrome's front window highlighted.
+- [ ] Capture a Chrome window, then click Revision in Chrome's toolbar: the address is filled in.
+- [ ] Quit this app and open it again: Settings shows the browser within 30 seconds.
 
 With a real local relay (`npm run relay:local`) and the Chrome extension paired with it:
 

@@ -145,6 +145,20 @@ async function renderLocal() {
   if (code && state !== "off") void pair();
 }
 
+// ---- Revision for Mac
+
+const NATIVE = { permissions: /** @type {chrome.runtime.ManifestPermissions[]} */ (["nativeMessaging"]) };
+
+async function renderMac() {
+  $("mac").hidden = (await ext.runtime.getPlatformInfo()).os !== "mac";
+  if ($("mac").hidden) return;
+  const { state, text } = await call("mac");
+  $("mac-state").textContent = text;
+  $("mac-on").hidden = state !== "off";
+  $("mac-off").hidden = state === "off";
+  $("mac-check").hidden = state !== "down" && state !== "missing";
+}
+
 // ---- the page
 
 async function render() {
@@ -184,6 +198,19 @@ $("sign-in").addEventListener("click", () => void signIn());
 $("sign-out").addEventListener("click", () => void signOut());
 $("retry").addEventListener("click", () => void call("retry"));
 $("pair").addEventListener("click", () => void pair());
+$("mac-on").addEventListener("click", async () => {
+  // Chrome asks only during the click, so nothing is awaited before this.
+  const allowed = await ext.permissions.request(NATIVE);
+  await renderMac();
+  // A worker that was running before may not have Chrome's native messaging until a restart.
+  if (allowed && !$("mac-on").hidden) ext.runtime.reload();
+});
+$("mac-off").addEventListener("click", async () => {
+  await call("macOff");
+  await ext.permissions.remove(NATIVE);
+  await renderMac();
+});
+$("mac-check").addEventListener("click", () => void renderMac());
 $("local-check").addEventListener("click", () => void renderLocal());
 $("unpair").addEventListener("click", async () => { await call("unpair"); await renderLocal(); });
 $("local-off").addEventListener("click", async () => {
@@ -234,3 +261,4 @@ $("relay-form").addEventListener("submit", async (e) => {
 ext.storage.onChanged.addListener((_changes, area) => { if (area === "local") void render(); });
 void render();
 void renderLocal();
+void renderMac();

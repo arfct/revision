@@ -20,7 +20,7 @@ final class JointTests {
         #expect(capture?.context?.surface?.kind == .web)
 
         // The app asks for the page in a browser window, and a click on the extension answers.
-        let page = try await Handoffs.context(local, bundleId: "com.google.Chrome", windowTitle: "New animal", capturedAt: Date()) {}
+        let page = try await Handoffs.context(local, Handoffs.request(bundleId: "com.google.Chrome", windowTitle: "New animal", capturedAt: Date()), until: Date() + Handoffs.lasts) {}
         #expect(page?.url == environment["JOINT_PAGE"])
 
         // A debug build is matched to its project by its Xcode workspace.

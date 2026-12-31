@@ -49,7 +49,11 @@ One menu item, 'Send feedback on this page', in the page's right-click menu (src
 
 ### `alarms`
 
-One alarm, 'outbox-retry' (src/background.js:51). When a report the user sent could not be delivered, because the relay was unreachable or busy, the report is kept in storage and the alarm wakes the service worker to try again after 30 seconds, 2 minutes, 10 minutes and then every 30 minutes (background.js:19, 69, 71). The alarm is also set when a report is queued, in case Chrome stops the worker before the send finishes (background.js:352). It is cleared when nothing is waiting (background.js:59). The alarm does nothing else.
+Two alarms. 'mac-link' looks for Revision for Mac again after it quits or updates, once the user has connected it. 'outbox-retry' is for reports. When a report the user sent could not be delivered, because the relay was unreachable or busy, the report is kept in storage and the alarm wakes the service worker to try again after 30 seconds, 2 minutes, 10 minutes and then every 30 minutes (background.js:19, 69, 71). The alarm is also set when a report is queued, in case Chrome stops the worker before the send finishes (background.js:352). It is cleared when nothing is waiting (background.js:59). The alarm does nothing else.
+
+### `nativeMessaging` (optional)
+
+Connects the extension to Revision for Mac, our own app on the same computer. It is not granted at install. Chrome asks for it when the user clicks 'Connect to Revision for Mac' in options, which appears only on a Mac. The extension then opens a port to one host, com.artifact.revision, a helper inside the app (src/lib/mac.js). It tells the app its version and its keyboard shortcut, so the two don't answer the same keys. When the user clicks the extension, it can ask the app to capture a page Chrome keeps extensions out of, or give a waiting app the page's address, title and the elements under the app's pins. 'Disconnect' in options ends it.
 
 ### Host permissions
 

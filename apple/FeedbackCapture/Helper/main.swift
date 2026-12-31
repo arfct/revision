@@ -13,7 +13,7 @@ guard CommandLine.arguments.dropFirst().first == ExtensionWire.origin else {
 }
 guard let app = ExtensionWire.open(ExtensionWire.socket(in: ExtensionWire.support).path, connect), ExtensionWire.isOwn(app) else { exit(1) }
 
-func pass(from source: Int32, to target: Int32) -> Never {
+@Sendable func pass(from source: Int32, to target: Int32) -> Never {
     while let message = try? ExtensionWire.read(source), (try? ExtensionWire.write(message, to: target)) != nil {}
     exit(0)
 }

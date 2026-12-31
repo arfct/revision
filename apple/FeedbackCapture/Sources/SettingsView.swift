@@ -144,6 +144,10 @@ struct SettingsView: View {
                 Text("Sends reports to an agent on this Mac. To start it: \(LocalRelay.startCommand)")
                     .font(.callout).foregroundStyle(.secondary)
             }
+            UpdatesSection()
+            Section {
+                Link("Privacy Policy", destination: URL(string: "https://revision.fyi/privacy")!)
+            }
         }
         .task { await model.checkLocal() }
         .formStyle(.grouped)

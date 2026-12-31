@@ -25,7 +25,7 @@ final class Outbox {
     init(folder: URL) { self.folder = folder }
 
     static var standard: URL {
-        URL.applicationSupportDirectory.appendingPathComponent("com.artifact.feedback.capture/Outbox", isDirectory: true)
+        URL.applicationSupportDirectory.appendingPathComponent("com.artifact.revision/Outbox", isDirectory: true)
     }
 
     /// Oldest first.

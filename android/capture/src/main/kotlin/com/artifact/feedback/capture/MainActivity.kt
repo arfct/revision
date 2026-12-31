@@ -83,6 +83,7 @@ class MainActivity : ComponentActivity() {
             Button(onClick = { startActivity(Intent(this@MainActivity, ProjectionActivity::class.java)) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Capture the screen now")
             }
+            TextButton(onClick = { open("https://revision.fyi/privacy") }) { Text("Privacy policy") }
             Text("Relay: ${captureApp.relayUrl}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

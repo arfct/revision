@@ -10,15 +10,23 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "6.0"
     # The relay these builds use. Override it: xcodebuild REVISION_RELAY=https://review.example.com …
+    # scripts/release.sh gives this, the build number and the commit.
     REVISION_RELAY: http://127.0.0.1:8787
-    # Signed for running on this Mac only until distribution is decided (plan, Open 4).
+    REVISION_COMMIT: ""
+    # Signed for running on this Mac only. scripts/release.sh signs with the team's certificates.
     CODE_SIGN_IDENTITY: "-"
     CODE_SIGN_STYLE: Manual
     DEVELOPMENT_TEAM: ""
-    ENABLE_HARDENED_RUNTIME: NO
+  configs:
+    # An ad hoc build with the hardened runtime can't load Sparkle.
+    Debug: {ENABLE_HARDENED_RUNTIME: NO}
+    Release: {ENABLE_HARDENED_RUNTIME: YES}
 packages:
   Revision:
     path: ../Revision
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.1
 schemes:
   FeedbackCapture:
     build:
@@ -44,8 +52,7 @@ targets:
       - Assets.xcassets
     settings:
       base:
-        # A local placeholder (plan, Open 3); not uploaded anywhere.
-        PRODUCT_BUNDLE_IDENTIFIER: com.artifact.feedback.capture
+        PRODUCT_BUNDLE_IDENTIFIER: com.artifact.revision
         PRODUCT_NAME: Revision
         # The library is the module Revision.
         PRODUCT_MODULE_NAME: FeedbackCapture
@@ -54,6 +61,7 @@ targets:
     dependencies:
       - package: Revision
         product: Revision
+      - package: Sparkle
       - sdk: ScreenCaptureKit.framework
       - sdk: Carbon.framework
     info:
@@ -68,6 +76,12 @@ targets:
         LSApplicationCategoryType: public.app-category.developer-tools
         ITSAppUsesNonExemptEncryption: false
         RevisionRelay: $(REVISION_RELAY)
+        RevisionCommit: $(REVISION_COMMIT)
+        # Sparkle (Sources/Updates.swift). The key is the public half of the one release.sh signs with.
+        SUFeedURL: https://arfct.github.io/revision/appcast.xml
+        SUPublicEDKey: XXZ+E0Jx+7qvLF7j2+U/hqt/ScGKyRN3zy9eu0yqBE0=
+        SUEnableAutomaticChecks: true
+        SUAutomaticallyUpdate: true
         NSScreenCaptureUsageDescription: Revision takes a picture of the window, region or screen you choose, only when you ask, to attach to your report.
         # A Debug build may point at the local relay (REVISION_RELAY), plain http on the loopback.
         NSAppTransportSecurity:
@@ -88,7 +102,7 @@ targets:
       - Sources/CaptureSettings.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.artifact.feedback.capture.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.artifact.revision.tests
         GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - package: Revision

@@ -2,7 +2,7 @@ import AppKit
 import Revision
 import os
 
-let log = Logger(subsystem: "com.artifact.feedback.capture", category: "capture")
+let log = Logger(subsystem: "com.artifact.revision", category: "capture")
 
 /// The app a capture is of: recorded before any of this app's capture UI
 /// appears, so it is the app the person was using, never this one.

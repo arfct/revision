@@ -35,7 +35,7 @@
 <div class="head"><div class="wrap narrow">
 <span class="overline">Revision</span>
 <h1 class="h3">Privacy policy</h1>
-<p class="sub">Last updated: <time datetime="2026-12-28">December 28, 2026</time></p>
+<p class="sub">Last updated: <time datetime="2026-12-31">December 31, 2026</time></p>
 <p class="sub">Revision is made by the Artifact Creative Foundation. It was first named Feedback, and the API, the web element and the relay's address keep that name. This policy covers the relay at feedback.artifact.com, this site, and the clients. It is written from the code in <a href="https://github.com/arfct/revision">arfct/revision</a>. Version 2 of the relay is deployed, and it stores every revision it accepts. Parts marked "in development" describe clients that have no release. Someone who runs their own relay is responsible for the data on it.</p>
 </div></div>
 <div class="wrap narrow doc">
@@ -51,7 +51,7 @@
 <li>the message you typed, up to 5000 characters;</li>
 <li>up to 5 screenshots of the app or page you were in, with any pen, box or redaction marks drawn into the picture on your device before it is sent;</li>
 <li>your numbered comments and where each sits on its screenshot;</li>
-<li>these details, when the client has them: app version, build, platform, OS version, device model, browser user agent, locale, the route you were on, and seconds since launch. The relay drops every other key;</li>
+<li>these details, when the client has them: app version, build, platform, OS version, device model, browser user agent, locale, the route you were on, and seconds since launch. The browser extension also sends the page's full address with its query string, the page's title, the viewport and screen size, your time zone, light or dark appearance, values the page declares in its <code>feedback:</code> meta tags, and what is listed under <a href="#logs">Log capture</a>;</li>
 <li>your GitHub login, if you signed in.</li>
 </ul>
 <p>A screenshot shows whatever was on screen. Use the redaction tool on anything you do not want filed.</p>
@@ -59,7 +59,8 @@
 
 <h2 id="where">Where it goes</h2>
 <ul>
-<li><strong>The relay</strong>, a Cloudflare Worker. Cloudflare processes the request, including your IP address. The relay counts revisions per IP address to enforce its limit of 10 per 10 minutes. It writes a log line per revision with the product, the outcome and the issue number. The line has no message text, no picture and no IP address. Opening feedback asks the relay for the product's settings. That request names the product and carries nothing you wrote. On a website that embeds Revision, a small script loads from the relay on every visit, before anyone opens feedback, so Cloudflare receives that request too.</li>
+<li><strong>The relay</strong>, a Cloudflare Worker. Cloudflare processes the request, including your IP address. The relay counts revisions per IP address to enforce its limit of 10 per 10 minutes. It writes a log line per revision with the product, the outcome and the issue number. The line has no message text, no picture and no IP address. Opening feedback asks the relay for the product's settings. That request names the product and carries nothing you wrote. The browser extension asks instead which products list the site you are on. Its request carries that site's origin (scheme, host and port) and your GitHub token, and is made only after you have set a hosted relay and signed in. On a website that embeds Revision, a small script loads from the relay on every visit, before anyone opens feedback, so Cloudflare receives that request too.</li>
+<li><strong>From the browser extension</strong>, only the places you set up. It has no relay built in: it sends to the hosted relay whose address you type in its options, to an agent on your computer through a local relay you pair with, or to both. Copying or saving the image or the PDF sends nothing. When Revision for Mac is waiting for a page, a click on the extension sends that page's address, title and the elements under the app's pins to the local relay.</li>
 <li><strong>GitHub</strong>, for a product whose destination is GitHub. The revision becomes an issue in the product's repository. Anyone who can read that repository can read the issue and its screenshots. If you signed in and can write to the repository, the issue is filed under your name. Otherwise it is filed by the relay's account, and if you signed in the issue reads "From @login" so that GitHub tells you about replies.</li>
 <li><strong>The relay's own storage</strong>, for every revision the relay accepts, whatever its destination. The text record (message, comments, details, and your GitHub login if you signed in) goes in a Cloudflare D1 database. The screenshots go in a Cloudflare R2 bucket. A product that uses the inbox or the workspace keeps its revisions here and files nothing on GitHub until someone accepts or publishes one. The relay checks a reader's write access to the product's repository on each request.</li>
 </ul>
@@ -69,6 +70,7 @@
 <li>An issue on GitHub stays until someone with access to the repository deletes it.</li>
 <li>The relay's stored screenshots of a revision delivered to GitHub, or to any destination other than the inbox, are deleted by a daily job once the revision is more than 30 days old, counted from when it was created. If the first delivery never succeeded, that job does not delete them.</li>
 <li>The relay's text record has no deletion time.</li>
+<li>A revision the browser extension could not deliver stays in the extension's storage on your device until it is delivered or you discard it in the extension's options.</li>
 <li>Inbox screenshots are deleted 30 days after the revision is accepted, declined or marked duplicate. The text record stays.</li>
 <li>An inbox revision nobody has triaged after 180 days is declined by the relay.</li>
 <li>The per-address counter is held in memory and drops a revision from its count after 10 minutes.</li>
@@ -77,19 +79,19 @@
 <h2 id="signin">Signing in</h2>
 <p>Sign-in is GitHub OAuth. The web flow asks GitHub for the <code>repo</code> scope, which the relay uses to check your access and to file the issue as you.</p>
 <p>When you sign in through the browser, the relay stores the GitHub token, encrypted, in its database for 90 days. It sets a cookie on the relay's address for 90 days, which lets the same browser sign in to the same organization's other products without GitHub's page. The page or app gets a different token, one that works only on this relay and only for that product. That token is kept on your device: in the browser's storage for the web widget, in the Keychain on iOS and macOS, and in the app's token store on Android.</p>
-<p>When an app signs in with GitHub's device code, the GitHub token itself is kept on the device, in the same places. The relay uses it only for the request that carries it and does not store it.</p>
-<p>Signing out ends the sign-in for every product that shares it and deletes it from the relay. A daily job deletes sign-ins older than 90 days.</p>
+<p>When an app or the browser extension signs in with GitHub's device code, the GitHub token itself is kept on the device: in the same places for the apps, and in the extension's own storage in Chrome for the extension, which pages cannot read. The extension sends the token to GitHub once to look up your login, and to the hosted relay you set with each request. The relay uses it only for the request that carries it and does not store it.</p>
+<p>Signing out ends the sign-in for every product that shares it and deletes it from the relay. Signing out in the browser extension deletes the token from the extension's storage and tells neither the relay nor GitHub. To end that token, revoke it in your GitHub settings. A daily job deletes sign-ins older than 90 days.</p>
 
-<h2 id="logs">Log capture <span class="chip chip--dev">In development</span></h2>
-<p>No released client sends any of this. The web widget, the iOS and macOS kit and the Android kit send only what is listed under <a href="#report">What a revision contains</a>. The browser extension, which has no release, is the one client in the code that sends console entries and request lines. No client in the code records actions.</p>
+<h2 id="logs">Log capture</h2>
+<p>The browser extension is the one released client that sends any of this: console entries, request lines and what a pin is on. The web widget, the iOS and macOS kit and the Android kit send only what is listed under <a href="#report">What a revision contains</a>. No client in the code records actions.</p>
 <p>The relay accepts this context from a version 2 client. The client bounds and strips it before sending, and the relay enforces the same bounds.</p>
 <ul>
 <li><strong>Console:</strong> the last 200 entries, 2000 characters each.</li>
 <li><strong>Network:</strong> the last 100 request lines: method, URL, status and duration. No request bodies, no response bodies and no headers. Query strings are removed from URLs unless the product's operator has set <code>keepQuery</code>.</li>
 <li><strong>Recent actions:</strong> the last 50 taps, clicks and route changes. An input action never carries the text you typed.</li>
-<li><strong>What a pin is on:</strong> a selector or view path, role, label and up to 500 characters of the element's text.</li>
+<li><strong>What a pin is on:</strong> a selector or view path, role, label, the element's id or <code>data-testid</code>, its rectangle on the page and up to 500 characters of its text. On a development build of a React page, the browser extension adds the component's name and its source file and line.</li>
 </ul>
-<p>In the browser extension this recording is off until you turn it on for a site. Nothing recorded leaves the page until you send a revision. The in-app kits record their own app's logs only.</p>
+<p>In the browser extension, recording is off until you turn it on for a site, and the extension asks Chrome to allow that site first. With it on, the extension keeps the console entries and request lines inside the page. Nothing recorded leaves the page until you send a revision. With it off, a revision has no console entries, and its request lines are the ones Chrome already keeps for the page, up to 100: address, duration, the status when Chrome gives it, and the method only when it is certain to be GET. The in-app kits record their own app's logs only.</p>
 
 <h2 id="v2">Stored revisions</h2>
 <p>The relay stores every revision it accepts, whatever its destination, so that status, duplicates and replies have a record. <a href="#where">Where it goes</a> lists what is stored and <a href="#retention">How long it is kept</a> gives the deletion times.</p>

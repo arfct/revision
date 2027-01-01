@@ -28,7 +28,15 @@
     // and triages reviews on GitHub, so its repos skip the web viewer. Long-pressing
     // Send offers "Send and assign" to artifact-agent, whose issue-agent job fixes
     // issues a member assigns to it.
-    "ORG_DEFAULTS": { "arfct": { "webReview": false, "assignee": "artifact-agent" } },
+    // Every report files a GitHub issue, then posts to the team's Slack channel. A product
+    // with its own "destinations" replaces this list, so it names slack again to keep the post.
+    "ORG_DEFAULTS": {
+      "arfct": {
+        "webReview": false,
+        "assignee": "artifact-agent",
+        "destinations": [{ "adapter": "github" }, { "adapter": "slack", "secret": "FEEDBACK_SLACK", "content": "full" }]
+      }
+    },
     // Product ID -> the repo its reports go to and the browser origins allowed
     // to send them. A trailing ":*" matches any port.
     "PRODUCTS": {
@@ -109,4 +117,5 @@
   // Secrets, set with `wrangler secret put` piped from 1Password (README):
   // FEEDBACK_GITHUB_TOKEN, GITHUB_OAUTH_CLIENT_SECRET, and optionally EXTRA_ORIGINS,
   // e.g. {"multiplexer":["https://board.example.net"]}, for origins kept private.
+  // FEEDBACK_SLACK is the Slack incoming webhook URL that ORG_DEFAULTS names.
 }

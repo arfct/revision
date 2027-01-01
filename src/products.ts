@@ -36,7 +36,7 @@ export interface DestinationConfig {
   target?: string;
   /** The discord adapter: a thread of the webhook's channel. */
   thread?: string;
-  /** The discord adapter: "full" posts the message, comments and screenshots; otherwise a title and links. */
+  /** The chat adapters: "full" posts the message and comments, and on Discord the screenshots; otherwise a title and links. */
   content?: "summary" | "full";
 }
 

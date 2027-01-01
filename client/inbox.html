@@ -76,7 +76,10 @@ header,.bar { justify-content: space-between }
 
   <section id="list-view" hidden>
     <div class="bar">
-      <label><span id="filter-label"></span> <select id="filter"></select></label>
+      <div class="actions">
+        <label><span id="product-label"></span> <select id="product"></select></label>
+        <label><span id="filter-label"></span> <select id="filter"></select></label>
+      </div>
       <button id="refresh" type="button"></button>
     </div>
     <ul id="list"></ul>
@@ -111,8 +114,10 @@ header,.bar { justify-content: space-between }
 "use strict";
 // Every string a person reads on this page. Replace the copy here, in one edit.
 const COPY = {
-  heading: (product) => product + " · Inbox",
-  pageTitle: (product) => product + " · Inbox",
+  heading: (product) => product ? product + " · Inbox" : "Inbox",
+  product: "Product",
+  allProducts: "All products",
+  productOption: (id, n) => n ? id + " (" + n + ")" : id,
   signIn: "Sign in with GitHub",
   signOut: "Sign out",
   refresh: "Refresh",
@@ -130,7 +135,6 @@ const COPY = {
   empty: "",
   loading: "Loading…",
   working: "Saving…",
-  noProduct: "Open this page as /inbox?product=<product ID>.",
   signInFirst: "Sign in with GitHub to review reports. Push access to the repository is required.",
   signInFailed: "GitHub sign-in did not finish. Sign in to try again.",
   noScreenshot: "No screenshot, or it was deleted after the retention period.",
@@ -153,7 +157,9 @@ const COPY = {
 
 const byId = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const product = params.get("product");
+// "" shows every product the signed-in person can push to.
+let product = params.get("product") || "";
+let products = product ? [{ product, new: 0 }] : [];
 const sessionKey = "feedback:inbox:github";
 const fragment = new URLSearchParams(location.hash.slice(1));
 let token = null;
@@ -183,7 +189,7 @@ function el(tag, text, cls) {
 function status(text) { byId("status").textContent = text || ""; }
 function when(iso) { return new Date(iso).toLocaleString(); }
 function setAuthControls() {
-  byId("signin").hidden = !product || !!token;
+  byId("signin").hidden = !!token;
   byId("signout").hidden = !token;
 }
 
@@ -198,14 +204,38 @@ async function call(path, init = {}) {
   throw new Error(failure.message || COPY.failed(res.status));
 }
 
+/** The page's address for the chosen product, and its headings. */
+function pagePath() {
+  const query = new URLSearchParams(params);
+  if (product) query.set("product", product); else query.delete("product");
+  const text = query.toString();
+  return location.pathname + (text ? "?" + text : "");
+}
+function setHeading() {
+  document.title = COPY.heading(product);
+  byId("heading").textContent = COPY.heading(product);
+}
+function renderProducts() {
+  const select = byId("product");
+  select.replaceChildren(...[["", COPY.allProducts], ...products.map((p) => [p.product, COPY.productOption(p.product, p.new)])].map(([value, text]) => {
+    const option = el("option", text);
+    option.value = value;
+    return option;
+  }));
+  select.value = product;
+}
+
 async function loadList() {
   current = null;
   byId("entry-view").hidden = true;
   status(COPY.loading);
-  const query = new URLSearchParams({ product, status: byId("filter").value });
+  const query = new URLSearchParams({ ...(product ? { product } : {}), status: byId("filter").value });
   try {
     const data = await (await call("/v1/inbox?" + query)).json();
     entries = data.entries;
+    if (data.products) products = data.products;
+    else products = products.map((p) => p.product === product ? { ...p, new: data.counts.new } : p);
+    renderProducts();
     for (const option of byId("filter").options) {
       const n = data.counts[option.value];
       option.textContent = COPY.statuses[option.value] + (n === undefined ? "" : " (" + n + ")");
@@ -216,7 +246,7 @@ async function loadList() {
       const b = el("button");
       b.type = "button";
       b.append(el("span", String(entry.number), "num"), el("span", entry.title, "title"));
-      const meta = el("span", (entry.sender ? "@" + entry.sender : COPY.anonymous) + " · " + when(entry.created_at) + (entry.screenshots > 1 ? " · " + COPY.screenshotCount(entry.screenshots) : "") + (entry.comments ? " · " + COPY.comments(entry.comments) : ""), "meta");
+      const meta = el("span", (product ? "" : entry.product + " · ") + (entry.sender ? "@" + entry.sender : COPY.anonymous) + " · " + when(entry.created_at) + (entry.screenshots > 1 ? " · " + COPY.screenshotCount(entry.screenshots) : "") + (entry.comments ? " · " + COPY.comments(entry.comments) : ""), "meta");
       if (entry.status !== "new") meta.prepend(el("span", COPY.statuses[entry.status], "badge"), " ");
       b.append(meta);
       b.onclick = () => openEntry(entry.id);
@@ -225,7 +255,7 @@ async function loadList() {
     }));
     byId("list-view").hidden = false;
     status(entries.length ? "" : COPY.empty);
-    history.replaceState(null, "", location.pathname + location.search);
+    history.replaceState(null, "", pagePath());
   } catch (e) {
     byId("list-view").hidden = !token;
     status(token ? e.message : COPY.signInFirst);
@@ -278,7 +308,7 @@ function showEntry(entry) {
   byId("list-view").hidden = true;
   byId("entry-view").hidden = false;
   byId("entry-title").textContent = COPY.report(entry.number) + ": " + entry.title;
-  byId("entry-meta").textContent = (entry.sender ? "@" + entry.sender : COPY.anonymous) + " · " + when(entry.created_at) + " · " + COPY.statuses[entry.status];
+  byId("entry-meta").textContent = entry.product + " · " + (entry.sender ? "@" + entry.sender : COPY.anonymous) + " · " + when(entry.created_at) + " · " + COPY.statuses[entry.status];
   const decision = byId("decision");
   decision.replaceChildren();
   if (entry.status === "accepted" && entry.issue_url) {
@@ -315,7 +345,7 @@ function showEntry(entry) {
   } else if (entry.status !== "accepted") {
     actions.append(actionButton(COPY.reopen, () => act({ action: "reopen" })));
   }
-  history.replaceState(null, "", location.pathname + location.search + "#entry=" + entry.id);
+  history.replaceState(null, "", pagePath() + "#entry=" + entry.id);
 }
 
 /** The entry's screenshots: `images` from this relay, or the single one an older relay answered with hasImage. */
@@ -390,8 +420,9 @@ async function openEntry(id) {
   }
 }
 
-document.title = product ? COPY.pageTitle(product) : COPY.pageTitle("Feedback");
-byId("heading").textContent = product ? COPY.heading(product) : COPY.pageTitle("Feedback");
+setHeading();
+renderProducts();
+byId("product-label").textContent = COPY.product;
 byId("signin").textContent = COPY.signIn;
 byId("signout").textContent = COPY.signOut;
 byId("refresh").textContent = COPY.refresh;
@@ -404,15 +435,15 @@ for (const value of ["new", "accepted", "declined", "duplicate", "all"]) {
   byId("filter").append(option);
 }
 byId("filter").onchange = loadList;
+byId("product").onchange = () => { product = byId("product").value; setHeading(); loadList(); };
 byId("refresh").onclick = loadList;
 byId("back").onclick = loadList;
 byId("signin").onclick = () => {
-  location.href = "/v1/auth/start?" + new URLSearchParams({ product, return: location.origin + location.pathname + "?" + new URLSearchParams({ product }) });
+  location.href = "/v1/auth/start?" + new URLSearchParams({ return: location.origin + pagePath() });
 };
-byId("signout").onclick = () => { setToken(null); location.replace(location.pathname + location.search); };
+byId("signout").onclick = () => { setToken(null); location.replace(pagePath()); };
 setAuthControls();
-if (!product) status(COPY.noProduct);
-else if (!token) status(fragment.has("feedback_error") ? COPY.signInFailed : COPY.signInFirst);
+if (!token) status(fragment.has("feedback_error") ? COPY.signInFailed : COPY.signInFirst);
 else {
   const start = fragment.get("entry");
   loadList().then(() => { if (start) openEntry(start); });

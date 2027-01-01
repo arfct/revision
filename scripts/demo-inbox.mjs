@@ -7,7 +7,7 @@
 //   npm run demo:inbox -- --seed    also files fixtures/report-multi.json (three screenshots)
 //
 // It writes a dev Wrangler config under .wrangler/demo-inbox/ (gitignored) that adds
-// product `demo` (repo arfct/revision, destination inbox) to the checked-in PRODUCTS
+// products `demo` and `demo-two` (repo arfct/revision, destination inbox) to the checked-in PRODUCTS
 // and sets DEV_GITHUB_STUB. The production wrangler.jsonc is not changed. Because the
 // config lives in its own directory, Wrangler reads no .dev.vars and no real secrets.
 import { spawn, spawnSync } from "node:child_process";
@@ -49,7 +49,7 @@ const config = {
     FEEDBACK_GITHUB_TOKEN: "",
     DEV_GITHUB_STUB: `http://127.0.0.1:${STUB_PORT}`,
     // webReview on, so an accepted pin report also opens in /review (arfct's default is off).
-    PRODUCTS: { ...products, demo: { repo: REPO, origins: ["http://127.0.0.1:*", "http://localhost:*"], destination: "inbox", webReview: true, surfaces: { bundleIds: ["com.artifact.MinimalDemo"], packages: ["com.artifact.revision.minimal"] } } },
+    PRODUCTS: { ...products, demo: { repo: REPO, origins: ["http://127.0.0.1:*", "http://localhost:*"], destination: "inbox", webReview: true, surfaces: { bundleIds: ["com.artifact.MinimalDemo"], packages: ["com.artifact.revision.minimal"] } }, "demo-two": { repo: REPO, origins: ["http://127.0.0.1:*", "http://localhost:*"], destination: "inbox" } },
   },
 };
 const configPath = path.join(dir, "wrangler.json");
@@ -145,7 +145,7 @@ if (process.argv.includes("--seed")) await seed();
 console.log(`
 Demo page:      http://127.0.0.1:${WEB_PORT}/
 Relay:          http://127.0.0.1:${RELAY_PORT}/v1/health
-Inbox page:     http://127.0.0.1:${RELAY_PORT}/inbox?product=demo#feedback_token=${MAINTAINER}
+Inbox page:     http://127.0.0.1:${RELAY_PORT}/inbox#feedback_token=${MAINTAINER}
                 (the token is checked against the local GitHub stand-in, which answers only to it)
 Run the sweep:  curl "http://127.0.0.1:${RELAY_PORT}/__scheduled?cron=17+4+*+*+*"
 Local state:    ${persist}

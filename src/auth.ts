@@ -1,6 +1,6 @@
 import { GITHUB_USER_AGENT, InvalidToken, login, repo } from "./github";
-import { failure, json, senderToken } from "./http";
-import { appIds, findProduct, productOwner, returnUrlAllowed, type Product } from "./products";
+import { failure, inboxScope, json, senderToken } from "./http";
+import { appIds, configuredOwners, findProduct, productOwner, returnUrlAllowed, type Product } from "./products";
 import { endSession, grant, openSession, sessionCookie, sessionExists, sessionFor } from "./session";
 
 const DEVICE_CODE_URL = "https://github.com/login/device/code";
@@ -41,7 +41,10 @@ export async function pollDevice(request: Request, env: Env): Promise<Response> 
 interface State {
   /** Keeps a signed value from one step from being used at another. */
   use: "state" | "confirm" | "code";
+  /** "" for the relay's own inbox, which signs in to an organization. */
   product: string;
+  /** The organization of an inbox sign-in. */
+  inbox?: string;
   returnUrl: string;
   nonce: string;
   /** An app's PKCE challenge: base64url SHA-256 of its verifier. */
@@ -55,14 +58,47 @@ interface State {
 const callbackUrl = (env: Env, url: URL) => new URL("/auth/callback", env.PUBLIC_ORIGIN ?? url.origin).href;
 
 /**
+ * The organization whose inbox a sign-in without a product opens: the returned page's product's,
+ * else the `org` named, else the only one this relay has. Null unless it goes back to /inbox here.
+ */
+function inboxOwner(env: Env, url: URL, back: URL | null): string | null {
+  if (!back || back.origin !== new URL(callbackUrl(env, url)).origin || back.pathname !== "/inbox" || back.username || back.password) return null;
+  const owners = configuredOwners(env);
+  const named = back.searchParams.get("product");
+  const product = named ? findProduct(env, named) : undefined;
+  if (named && !product) return null;
+  const owner = product ? productOwner(product) : (back.searchParams.get("org")?.toLowerCase() ?? (owners.length === 1 ? owners[0] : ""));
+  return owners.includes(owner) ? owner : null;
+}
+
+/** Signs a triager in to the inbox of every product in one organization. */
+async function startInbox(request: Request, url: URL, env: Env, returnUrl: string, owner: string): Promise<Response> {
+  const session = await sessionFor(request, env, owner);
+  if (session) {
+    try {
+      const who = await login(session.token);
+      return redirectWith(new URL(returnUrl), { feedback_token: await grant(env, session.id, inboxScope(owner)), feedback_login: who });
+    } catch (e) {
+      if (!(e instanceof InvalidToken)) throw e;
+      await endSession(env, session.id);
+    }
+  }
+  return toGitHub(env, url, { use: "state", product: "", inbox: owner, returnUrl, nonce: crypto.randomUUID(), expires: Date.now() + STATE_TTL_SECONDS * 1000 });
+}
+
+/**
  * Signs a web app's user in. A browser already signed in to this product's organization goes
  * straight back with a grant for this product; any other goes to GitHub first.
  */
 export async function startWeb(request: Request, url: URL, env: Env): Promise<Response> {
-  const product = findProduct(env, url.searchParams.get("product"));
-  if (!product) return failure(400, "unknown_product", "Unknown product.");
   const returnUrl = url.searchParams.get("return") ?? "";
   const back = URL.canParse(returnUrl) ? new URL(returnUrl) : null;
+  if (!url.searchParams.has("product")) {
+    const owner = inboxOwner(env, url, back);
+    if (owner) return startInbox(request, url, env, returnUrl, owner);
+  }
+  const product = findProduct(env, url.searchParams.get("product"));
+  if (!product) return failure(400, "unknown_product", "Unknown product.");
   const relayPage = back?.origin === new URL(callbackUrl(env, url)).origin && (back.pathname === "/review" || back.pathname === "/inbox") && !back.username && !back.password && back.searchParams.get("product") === product.id;
   const app = appReturn(product, returnUrl);
   const challenge = url.searchParams.get("challenge") ?? "";
@@ -81,6 +117,10 @@ export async function startWeb(request: Request, url: URL, env: Env): Promise<Re
     }
   }
   const state: State = { use: "state", ...(app ? { challenge } : {}), product: product.id, returnUrl, nonce: crypto.randomUUID(), expires: Date.now() + STATE_TTL_SECONDS * 1000 };
+  return toGitHub(env, url, state);
+}
+
+async function toGitHub(env: Env, url: URL, state: State): Promise<Response> {
   const authorize = new URL(AUTHORIZE_URL);
   authorize.search = new URLSearchParams({
     client_id: env.GITHUB_OAUTH_CLIENT_ID,
@@ -110,7 +150,7 @@ export async function callback(request: Request, url: URL, env: Env): Promise<Re
   }
   const back = new URL(state.returnUrl);
   const product = findProduct(env, state.product);
-  if (!product) return redirectWith(back, { feedback_error: "unknown_product" });
+  if (!product && !state.inbox) return redirectWith(back, { feedback_error: "unknown_product" });
   const code = url.searchParams.get("code");
   if (!code) return redirectWith(back, { feedback_error: url.searchParams.get("error") ?? "no_code" });
 
@@ -129,8 +169,9 @@ export async function callback(request: Request, url: URL, env: Env): Promise<Re
   const who = await login(exchanged.access_token).catch(() => null);
   if (!who) return redirectWith(back, { feedback_error: "login_failed" });
   // The page never sees the GitHub token, which has `repo` scope: it gets a grant for its product.
-  const owner = productOwner(product);
+  const owner = product ? productOwner(product) : state.inbox!;
   const session = await openSession(env, owner, who, exchanged.access_token);
+  if (!product) return redirectWith(back, { feedback_token: await grant(env, session.id, inboxScope(owner)), feedback_login: who }, sessionCookie(owner, session.secret));
   if (state.challenge) {
     const app = appReturn(product, state.returnUrl);
     if (!app) return failure(400, "bad_return", "The return URL isn't one of this product's apps.");

@@ -148,6 +148,11 @@ export function productOwner(product: Product): string {
   return (product.org ?? product.repo.split("/")[0]).toLowerCase();
 }
 
+/** Every organization with a configured product, lowercase. */
+export function configuredOwners(env: Env): string[] {
+  return [...new Set(Object.keys(configuredProducts(env)).map((id) => productOwner(findProduct(env, id)!)))].filter(Boolean);
+}
+
 function orgDefaults(env: Env, product: Product): OrgDefaults | undefined {
   const defaults = typeof env.ORG_DEFAULTS === "string" ? JSON.parse(env.ORG_DEFAULTS) : env.ORG_DEFAULTS;
   const owner = productOwner(product);

@@ -4,7 +4,7 @@ A web widget and a relay for page feedback: capture the page, mark it up or clic
 
 ## Two common setups
 
-- **Artifact's hosted relay.** The Cloudflare Worker at `https://feedback.artifact.com` files every report as a GitHub issue in the product's repo as soon as it arrives. Its products open on review mode: tap to comment on a point, drag to comment on a region, and one submission files one issue. Any relay deployed from this repo works the same way; `ORG_DEFAULTS.<owner>.reviewMode: "markup"` opts that owner's repos into the classic drawing sheet instead.
+- **Artifact's hosted relay.** The Cloudflare Worker at `https://feedback.artifact.com` files a report as a GitHub issue in the product's repo as soon as it arrives, except that reports to `menagerie` from people who can't push to its repo wait in the [inbox](#inbox). Its products open on review mode: tap to comment on a point, drag to comment on a region, and one submission files one issue. Any relay deployed from this repo works the same way; `ORG_DEFAULTS.<owner>.reviewMode: "markup"` opts that owner's repos into the classic drawing sheet instead.
 - **Local.** `npm run review:local` keeps pin reviews on disk under `.feedback/reviews`. Nothing reaches GitHub until you promote a thread with **Create GitHub issue**, which appears when the server was started with `--github OWNER/REPO`.
 
 A report lives in one of those two places. The widget's `mode` attribute changes only which tool the sheet opens on, never where a report goes.
@@ -159,15 +159,17 @@ An operator can keep a non-secret deployment manifest in the consuming project o
 
 Two kinds of report still go straight to GitHub on an inbox product: one from a signed-in sender who can push to the product's repo, filed with that sender's token, and Send and assign (`assign=1`), which keeps its rules above.
 
+A product with a `destinations` list gets the same split by audience: `[{ "adapter": "inbox", "audience": "user" }, { "adapter": "github", "audience": "developer" }]`. Artifact's relay uses it for `menagerie`, whose repo is public, with Slack after them for both, so a report from anyone who can't push there waits until a member accepts it.
+
 An inbox report answers `201` with the body in [`fixtures/inbox-receipt.json`](fixtures/inbox-receipt.json): `{ entry, number, title, as: "inbox", screenshot }`, where `screenshot` is `"stored"` or `"none"` for the report as a whole. It has no `issue`. The web widget then shows "Report N." for an anonymous sender, or "Report N. If it becomes an issue, you are mentioned there." for a signed-in one and fires `feedback-sent` without `issue`.
 
 ### Triage
 
-`/inbox?product=…` lists a product's entries and opens one with its screenshot, numbered pins, comments and details. It signs in with GitHub through `/v1/auth/start`, like `/review`. Every inbox call needs `Authorization: token <GitHub token>` from someone who can push to the product's repo: no token is `401 no_token`, a token GitHub refuses is `401`, and a token without push is `403 no_push`.
+`/inbox` lists the entries of every product whose repo you can push to, with a menu to show one; `/inbox?product=…` opens on that product. An entry opens with its screenshot, numbered pins, comments and details. The page signs in with GitHub through `/v1/auth/start`, like `/review`, and its grant works for the inbox of every product of one organization and for nothing else on the relay. On a relay with products of several organizations, name one with `/inbox?org=…` or `?product=…`. Every inbox call needs `Authorization: token <GitHub token>` from someone who can push to the product's repo: no token is `401 no_token`, a token GitHub refuses is `401`, and a token without push is `403 no_push`.
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /v1/inbox?product=…&status=…` | Entries and per-status counts. `status` is `new` (default), `accepted`, `declined`, `duplicate` or `all`. |
+| `GET /v1/inbox?product=…&status=…` | Entries and per-status counts. Without `product`, those of every product the token can push to, newest first, with `products: [{ product, repo, new }]`; `403 no_push` when there is none. `status` is `new` (default), `accepted`, `declined`, `duplicate` or `all`. |
 | `GET /v1/inbox/<id>` | One entry. |
 | `GET /v1/inbox/<id>/image?index=0` | One of its screenshots by 0-based `index` (default `0`), while it is kept. A malformed index is `400 bad_index`. |
 | `POST /v1/inbox/<id>` | JSON `{ action, issue?, of?, note?, assign? }`. |
@@ -193,13 +195,13 @@ npm ci
 npm run demo:inbox
 ```
 
-This applies `migrations/` to a local D1 with `--local`, writes a dev Wrangler config under `.wrangler/demo-inbox/` that adds product `demo` (repo `arfct/revision`, destination `inbox`, origins `http://127.0.0.1:*` and `http://localhost:*`), and starts three local servers:
+This applies `migrations/` to a local D1 with `--local`, writes a dev Wrangler config under `.wrangler/demo-inbox/` that adds products `demo` and `demo-two` (repo `arfct/revision`, destination `inbox`, origins `http://127.0.0.1:*` and `http://localhost:*`), and starts three local servers:
 
 - the Worker on `http://127.0.0.1:8787`, with Miniflare D1 and R2;
 - [`demos/web/`](demos/web/index.html) on `http://127.0.0.1:5173/`, one page with a **Send feedback** button;
 - a stand-in for GitHub's API on `http://127.0.0.1:8786`. It accepts only the token `demo-maintainer`, as a user with push access, and keeps issues in memory.
 
-The dev config sets `DEV_GITHUB_STUB` so the Worker calls the stand-in instead of GitHub. The Worker honors it only when it names a loopback `http:` origin and the request itself arrived on loopback, and `npm run config:generate` refuses a manifest that sets it. Open `http://127.0.0.1:8787/inbox?product=demo#feedback_token=demo-maintainer` to triage. Nothing in it reaches GitHub or a Cloudflare account. The checked-in `wrangler.jsonc` and its `PRODUCTS` are unchanged. More demos are listed in [`demos/README.md`](demos/README.md).
+The dev config sets `DEV_GITHUB_STUB` so the Worker calls the stand-in instead of GitHub. The Worker honors it only when it names a loopback `http:` origin and the request itself arrived on loopback, and `npm run config:generate` refuses a manifest that sets it. Open `http://127.0.0.1:8787/inbox#feedback_token=demo-maintainer` to triage. Nothing in it reaches GitHub or a Cloudflare account. The checked-in `wrangler.jsonc` and its `PRODUCTS` are unchanged. More demos are listed in [`demos/README.md`](demos/README.md).
 
 ## Pin reviews on GitHub
 

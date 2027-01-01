@@ -2,7 +2,7 @@
 
 Two setups are common:
 
-- **Artifact's hosted relay** (`wrangler.jsonc` in this repo) files every report as a GitHub issue as soon as it arrives. Its products open on review mode (pins); `ORG_DEFAULTS.<owner>.reviewMode: "markup"` is the opt-in for the classic drawing sheet.
+- **Artifact's hosted relay** (`wrangler.jsonc` in this repo) files a report as a GitHub issue as soon as it arrives, except that reports to `menagerie` from people who can't push to its repo wait in the inbox. Its products open on review mode (pins); `ORG_DEFAULTS.<owner>.reviewMode: "markup"` is the opt-in for the classic drawing sheet.
 - **Local**: `npm run review:local` keeps pin reviews on disk and promotes a thread with **Create GitHub issue** when started with `--github OWNER/REPO`. It needs no deployment; see the [README](../README.md#run-locally).
 
 This guide deploys the hosted relay. Its standard capture sheet files reports directly to GitHub. To retain comments and screenshots on the Worker before filing, enable the optional persistent workspace for the product and load the workspace element in the app. [Workspace setup and privacy](../README.md#host-a-workspace-on-cloudflare)

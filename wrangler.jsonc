@@ -28,7 +28,7 @@
     // and triages reviews on GitHub, so its repos skip the web viewer. Long-pressing
     // Send offers "Send and assign" to artifact-agent, whose issue-agent job fixes
     // issues a member assigns to it.
-    // Every report files a GitHub issue, then posts to the team's Slack channel. A product
+    // A report files a GitHub issue, then posts to the team's Slack channel. A product
     // with its own "destinations" replaces this list, so it names slack again to keep the post.
     "ORG_DEFAULTS": {
       "arfct": {
@@ -43,8 +43,12 @@
       "menagerie": {
         "repo": "arfct/menagerie",
         // arfct/menagerie is public. Only people who can push file there on arrival;
-        // everyone else's reports wait in /inbox until a member accepts them.
-        "destinations": [{ "adapter": "inbox", "audience": "user" }, { "adapter": "github", "audience": "developer" }],
+        // everyone else's reports wait in /inbox until a member accepts them. Slack gets both.
+        "destinations": [
+          { "adapter": "inbox", "audience": "user" },
+          { "adapter": "github", "audience": "developer" },
+          { "adapter": "slack", "secret": "FEEDBACK_SLACK", "content": "full" }
+        ],
         "origins": ["https://menagerie.fyi", "http://localhost:*"]
       },
       // The activity board, served on the tailnet; test copies run on loopback ports.

@@ -4,7 +4,7 @@ A web widget and a relay for page feedback: capture the page, mark it up or clic
 
 ## Two common setups
 
-- **Artifact's hosted relay.** The Cloudflare Worker at `https://feedback.artifact.com` files every report as a GitHub issue in the product's repo as soon as it arrives. Its products open on review mode: tap to comment on a point, drag to comment on a region, and one submission files one issue. Any relay deployed from this repo works the same way; `ORG_DEFAULTS.<owner>.reviewMode: "markup"` opts that owner's repos into the classic drawing sheet instead.
+- **Artifact's hosted relay.** The Cloudflare Worker at `https://feedback.artifact.com` files a report as a GitHub issue in the product's repo as soon as it arrives, except that reports to `menagerie` from people who can't push to its repo wait in the [inbox](#inbox). Its products open on review mode: tap to comment on a point, drag to comment on a region, and one submission files one issue. Any relay deployed from this repo works the same way; `ORG_DEFAULTS.<owner>.reviewMode: "markup"` opts that owner's repos into the classic drawing sheet instead.
 - **Local.** `npm run review:local` keeps pin reviews on disk under `.feedback/reviews`. Nothing reaches GitHub until you promote a thread with **Create GitHub issue**, which appears when the server was started with `--github OWNER/REPO`.
 
 A report lives in one of those two places. The widget's `mode` attribute changes only which tool the sheet opens on, never where a report goes.
@@ -159,7 +159,7 @@ An operator can keep a non-secret deployment manifest in the consuming project o
 
 Two kinds of report still go straight to GitHub on an inbox product: one from a signed-in sender who can push to the product's repo, filed with that sender's token, and Send and assign (`assign=1`), which keeps its rules above.
 
-A product with a `destinations` list gets the same split by audience: `[{ "adapter": "inbox", "audience": "user" }, { "adapter": "github", "audience": "developer" }]`. Artifact's relay uses it for `menagerie`, whose repo is public, so a report from anyone who can't push there waits until a member accepts it.
+A product with a `destinations` list gets the same split by audience: `[{ "adapter": "inbox", "audience": "user" }, { "adapter": "github", "audience": "developer" }]`. Artifact's relay uses it for `menagerie`, whose repo is public, with Slack after them for both, so a report from anyone who can't push there waits until a member accepts it.
 
 An inbox report answers `201` with the body in [`fixtures/inbox-receipt.json`](fixtures/inbox-receipt.json): `{ entry, number, title, as: "inbox", screenshot }`, where `screenshot` is `"stored"` or `"none"` for the report as a whole. It has no `issue`. The web widget then shows "Report N." for an anonymous sender, or "Report N. If it becomes an issue, you are mentioned there." for a signed-in one and fires `feedback-sent` without `issue`.
 

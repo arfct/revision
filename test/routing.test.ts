@@ -100,6 +100,53 @@ describe("destinations by audience, from the web sheet", () => {
   });
 });
 
+describe("slack with content: full", () => {
+  const SLACK = "https://hooks.slack.com/services/T000/B000/xxxx";
+  const slack = (url: URL) => url.href === SLACK;
+  type Payload = { text: string; blocks: { type: string; text?: { text: string }; elements?: { text: string }[] }[] };
+  const textOf = (p: Payload) => p.blocks.map((b) => b.text?.text ?? b.elements![0].text);
+  const posted = (router: FetchRouter) => JSON.parse(router.calls.find((c) => slack(c.url))!.body!) as Payload;
+
+  beforeAll(() => {
+    vars.TEST_SLACK_URL = SLACK;
+    const full: DestinationConfig = { adapter: "slack", secret: "TEST_SLACK_URL", content: "full" };
+    Object.assign(env.PRODUCTS, {
+      filed: { repo: REPO, origins: [MENAGERIE], destinations: [{ adapter: "github" }, full] },
+      held: { repo: REPO, origins: [MENAGERIE], destinations: [{ adapter: "inbox" }, full] },
+      chat: { repo: REPO, origins: [MENAGERIE], destinations: [full] },
+    });
+  });
+  // The settings tests below count the products on these origins.
+  afterAll(() => { for (const id of ["filed", "held", "chat"]) delete (env.PRODUCTS as Record<string, unknown>)[id]; });
+
+  it("posts the words and links the GitHub issue, with the sender's markup inert", async () => {
+    const router = filing(new FetchRouter().json("user", api("/user"), { login: "ada" }, -1).json("repo", api(`/repos/${REPO}`), repoJson(true), -1))
+      .on("slack", slack, () => new Response("ok"));
+    expect((await report({ product: "filed", message: "<!channel> A & B overlap", token: "t" })).status).toBe(201);
+    expect(await deliveries("filed", 2)).toEqual(["github delivered", "slack delivered"]);
+    const [head, words, details] = textOf(posted(router));
+    expect(head).toMatch(/^\*filed #\d+\* · From ada$/);
+    expect(words).toBe("&lt;!channel&gt; A &amp; B overlap");
+    expect(details).toMatch(/^<https:\/\/github\.com\/[^|]+\/issues\/7\|GitHub issue #7> · .*1 screenshot$/);
+  });
+
+  it("links the inbox entry when the report is held there", async () => {
+    const router = new FetchRouter().on("slack", slack, () => new Response("ok"));
+    const { entry } = await (await report({ product: "held", message: "Stuck" })).json() as { entry: string };
+    expect(await deliveries("held", 2)).toEqual(["inbox delivered", "slack delivered"]);
+    expect(textOf(posted(router))[2]).toContain(`/inbox?product=held#entry=${entry}|Open in the inbox>`);
+  });
+
+  it("holds a long message to Slack's section limit without cutting an entity", async () => {
+    const router = new FetchRouter().on("slack", slack, () => new Response("ok"));
+    await report({ product: "chat", message: "x" + "&".repeat(4000), image: null });
+    expect(await deliveries("chat", 1)).toEqual(["slack delivered"]);
+    const words = textOf(posted(router))[1];
+    expect(words.length).toBeLessThanOrEqual(3000);
+    expect(words).toMatch(/^x(&amp;)+…$/);
+  });
+});
+
 describe("settings for a page that names no product", () => {
   const settings = async (origin: string) => SELF.fetch(`${RELAY}/v1/settings`, { headers: { Origin: origin } });
   it("finds the one product that lists the origin", async () => {

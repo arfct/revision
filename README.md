@@ -269,6 +269,7 @@ Every report is stored in D1 (`migrations/0003_reports.sql`) with its attachment
 | `webhook` | `url` (https), `secret` (the name of a Worker secret) | POSTs `{ event, report }` with `X-Feedback-Event`, `X-Feedback-Delivery` and `X-Feedback-Signature: sha256=<HMAC-SHA256 of the body>`. Events are `report.created`, `report.status` and `report.reply`. |
 | `slack`, `discord` | `secret` (the name of a Worker secret holding the incoming webhook URL) | Posts the title (as in the GitHub issue title), the reporter's login, a link to the first screenshot and a link to the report. Discord mentions are disabled. |
 | `discord` with `content: "full"` | The same, and optionally `thread` (a thread ID in the webhook's channel) | Posts the message, the comments and the screenshots themselves, for a channel whose members can't open the relay. |
+| `slack` with `content: "full"` | The same `secret` | Posts the message and the comments, the page, the number of screenshots, and a link to the GitHub issue or, for a report held there, the inbox entry. An incoming webhook can't carry files, so the screenshots stay behind the link. |
 | `agent` | `url` (https), `secret` (the name of a Worker secret), optional `target` | POSTs `{ event_type, target, prompt, report }` to an agent's webhook, signed with `X-Webhook-Timestamp` and `X-Webhook-Signature-V2: <HMAC-SHA256 of "timestamp.body">`. `prompt` marks the sender's words as data. |
 
 There is no database adapter: D1 already holds every report. To copy reports to a database of your own, point `webhook` at it.

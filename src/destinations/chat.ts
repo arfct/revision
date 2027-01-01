@@ -1,7 +1,7 @@
 // The slack and discord adapters: a short message to an incoming webhook. The URL comes
 // from the Worker secret the destination names, or from `url`. They replace INBOX_WEBHOOK,
 // which keeps working for products that still use it.
-import { getAttachment, listAttachments, type StoredReport } from "../store";
+import { getAttachment, listAttachments, listDeliveries, type StoredReport } from "../store";
 import { allowedEndpoint, publicOrigin, secretNamed, type Delivery, type DestinationAdapter, type DestinationConfig } from "./index";
 
 /** The screenshot comments as a numbered list. */
@@ -27,6 +27,53 @@ export function slackPayload(report: StoredReport, env: Env): Record<string, unk
   const m = chatLines(report, env);
   const lines = [slackEscape(m.title), slackEscape(m.reporter), ...(m.screenshot ? [`<${m.screenshot}|Screenshot>`] : []), `<${m.status}|Report>`];
   return { text: lines.join("\n") };
+}
+
+/** Slack refuses a section over 3000 characters, counted after escaping. */
+const SLACK_SECTION = 2900;
+
+/** Escaped text cut to what a section holds, never through the middle of an entity. */
+function slackText(text: string): string {
+  const escaped = slackEscape(text);
+  return escaped.length > SLACK_SECTION ? `${escaped.slice(0, SLACK_SECTION).replace(/&[a-z]*$/, "")}…` : escaped;
+}
+
+/** Where a person opens the report in a browser: its GitHub issue, else its inbox entry. Null when it has neither. */
+async function reportLink(report: StoredReport, env: Env): Promise<{ url: string; label: string } | null> {
+  const delivered = (await listDeliveries(env, report.id)).filter((d) => d.state === "delivered");
+  const issue = delivered.find((d) => d.adapter === "github" && d.url);
+  if (issue) return { url: issue.url!, label: issue.externalId ? `GitHub issue #${issue.externalId}` : "GitHub issue" };
+  if (!delivered.some((d) => d.adapter === "inbox")) return null;
+  return { url: `${publicOrigin(env)}/inbox?${new URLSearchParams({ product: report.product })}#entry=${report.id}`, label: "Open in the inbox" };
+}
+
+/**
+ * The whole report for `content: "full"`: its words, its page and a link a browser can open.
+ * An incoming webhook can't carry files, so screenshots are counted and stay behind the link.
+ */
+async function slackFull(report: StoredReport, env: Env): Promise<Record<string, unknown>> {
+  const m = chatLines(report, env);
+  const link = await reportLink(report, env);
+  const words = [String(report.envelope.message ?? ""), ...commentLines(report)].filter(Boolean).join("\n");
+  const shots = ((report.envelope.attachments ?? []) as { type: string }[]).filter((a) => a.type === "screenshot" || a.type === "image").length;
+  const details = [
+    ...(link ? [`<${link.url}|${link.label}>`] : []),
+    ...(report.route ? [slackEscape(report.route.replace(/\s+/g, " ").slice(0, 300))] : []),
+    ...(shots ? [`${shots} ${shots === 1 ? "screenshot" : "screenshots"}`] : []),
+  ].join(" · ");
+  // verbatim: Slack links nothing the sender typed, and the escaping leaves no mention to resolve.
+  const mrkdwn = (text: string) => ({ type: "mrkdwn", text, verbatim: true });
+  return {
+    // What a notification shows; the blocks replace it in the channel.
+    text: slackEscape(m.title),
+    unfurl_links: false,
+    unfurl_media: false,
+    blocks: [
+      { type: "section", text: mrkdwn(`*${slackEscape(report.product)} #${report.number}* · ${slackEscape(m.reporter)}`) },
+      ...(words ? [{ type: "section", text: mrkdwn(slackText(words)) }] : []),
+      ...(details ? [{ type: "context", elements: [mrkdwn(details)] }] : []),
+    ],
+  };
 }
 
 export function discordPayload(report: StoredReport, env: Env): Record<string, unknown> {
@@ -76,7 +123,7 @@ export const slack: DestinationAdapter = {
   async deliver(report, config, env) {
     const url = endpoint(config, env);
     if (!url) return { state: "failed", error: "The Slack incoming webhook is not set.", retryable: false };
-    return post(url, slackPayload(report, env));
+    return post(url, config.content === "full" ? await slackFull(report, env) : slackPayload(report, env));
   },
 };
 

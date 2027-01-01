@@ -50,6 +50,18 @@ test("manifest keeps release bindings and file paths while using only its own de
   assert.equal(healthEndpoint(output).href, `https://${manifest.hostname}/v1/health`);
 });
 
+test("every product Artifact deploys files on GitHub, then posts to Slack", () => {
+  const { vars } = readConfig({ config: templatePath });
+  for (const [id, product] of Object.entries(vars.PRODUCTS)) {
+    // An older `destination` string would switch the organization's list off.
+    assert.equal(product.destination, undefined, id);
+    const owner = (product.org ?? product.repo.split("/")[0]).toLowerCase();
+    const list = product.destinations ?? vars.ORG_DEFAULTS[owner]?.destinations;
+    assert.equal(list?.[0].adapter, "github", id);
+    assert.ok(list.some((d) => d.adapter === "slack" && d.secret === "FEEDBACK_SLACK"), id);
+  }
+});
+
 test("health honors a canonical public origin and fails if neither domain nor origin is configured", () => {
   assert.equal(healthEndpoint({ routes: [{ pattern: "fallback.example.com", custom_domain: true }],
     vars: { PUBLIC_ORIGIN: "http://localhost:8787" } }).href, "http://localhost:8787/v1/health");

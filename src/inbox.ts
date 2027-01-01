@@ -4,8 +4,8 @@ import { mirrorInboxStatus } from "./store";
 import { store, type Image, type Stored } from "./assets";
 import { body, defuseMentions, title, type Meta } from "./body";
 import { api, createIssue, ensureLabel, InvalidToken, login, repo, type Repo } from "./github";
-import { failure, json, senderToken, tokenScope } from "./http";
-import { findProduct, productOwner, productSettings, type Product } from "./products";
+import { failure, inboxScope, json, senderToken, tokenScope } from "./http";
+import { configuredProducts, findProduct, productOwner, productSettings, type Product } from "./products";
 import { existingIssue } from "./promotion";
 import { imageIndex, postReviewLinks, readComments, reviewBody, reviewUrl, screenshotParts, sha256Hex, type Point, type Shot } from "./review";
 
@@ -208,9 +208,26 @@ function summary(row: Row) {
   return { id, number, product, title, status, created_at, sender, hasImage: screenshots > 0, screenshots, issue_url, issue_number, decided_by, decided_at, note, duplicate_of, comments: (JSON.parse(row.pins) as unknown[]).length };
 }
 
+/** Whether a credential's scope covers this product's inbox. */
+const covers = (scope: string | null, product: Product) => scope === null || scope === product.id || scope === inboxScope(productOwner(product));
+
+/** The products in scope whose repo the triager can push to. Products that share a repo share one lookup. */
+async function triageable(env: Env, token: string, scope: string | null): Promise<Product[] | Response> {
+  const products = Object.keys(configuredProducts(env)).map((id) => findProduct(env, id)!).filter((p) => p.repo && covers(scope, p));
+  const repos = [...new Set(products.map((p) => p.repo))];
+  try {
+    const found = await Promise.all(repos.map((name) => repo(token, name)));
+    const open = new Set(repos.filter((_, i) => found[i]?.canPush));
+    return products.filter((p) => open.has(p.repo));
+  } catch (e) {
+    if (e instanceof InvalidToken) return problem(401, "invalid_token", "GitHub refused this token. Sign in again.");
+    throw e;
+  }
+}
+
 /** The triager's view of the product's repo; null with a response when they may not triage. */
 async function pushAccess(token: string, product: Product, scope: string | null): Promise<Repo | Response> {
-  if (scope !== null && scope !== product.id) return problem(401, "invalid_token", "This sign-in is for another product. Sign in again.");
+  if (!covers(scope, product)) return problem(401, "invalid_token", "This sign-in is for another product. Sign in again.");
   try {
     const target = await repo(token, product.repo);
     if (!target?.canPush) return problem(403, "no_push", "Only someone who can push to the product's repository can open its inbox.");
@@ -226,7 +243,7 @@ async function readRow(env: Env, id: string): Promise<Row | null> {
 }
 
 /**
- * GET /v1/inbox?product=&status=, GET /v1/inbox/<id>, GET /v1/inbox/<id>/image and
+ * GET /v1/inbox?product=&status= (without a product, every one the triager can push to), GET /v1/inbox/<id>, GET /v1/inbox/<id>/image and
  * POST /v1/inbox/<id> { action }. Every call carries the triager's GitHub token and
  * passes the push check on the product's repo. The relay's own token never reads the inbox.
  */
@@ -241,23 +258,37 @@ export async function handleInbox(request: Request, env: Env): Promise<Response>
 
   if (id === undefined) {
     if (request.method !== "GET") return problem(405, "method_not_allowed", "Method not allowed.");
-    const product = findProduct(env, url.searchParams.get("product"));
-    if (!product) return problem(400, "unknown_product", "Choose a configured product.");
-    const access = await pushAccess(token, product, scope);
-    if (access instanceof Response) return access;
+    const named = url.searchParams.get("product");
+    const product = named === null ? null : findProduct(env, named);
+    if (product === undefined) return problem(400, "unknown_product", "Choose a configured product.");
+    let products: Product[];
+    if (product) {
+      const access = await pushAccess(token, product, scope);
+      if (access instanceof Response) return access;
+      products = [product];
+    } else {
+      const open = await triageable(env, token, scope);
+      if (open instanceof Response) return open;
+      if (!open.length) return problem(403, "no_push", "Only someone who can push to a product's repository can open its inbox.");
+      products = open;
+    }
+    const ids = JSON.stringify(products.map((p) => p.id));
     const status = url.searchParams.get("status") ?? "new";
     if (status !== "all" && !(STATUSES as readonly string[]).includes(status)) return problem(400, "bad_status", "Status is new, accepted, declined, duplicate or all.");
     const count = "(SELECT COUNT(*) FROM entry_images i WHERE i.entry_id = entries.id AND i.key IS NOT NULL) AS image_count";
+    const within = "product IN (SELECT value FROM json_each(?1))";
+    // One product keeps its number order; several have only time in common.
+    const order = product ? "seq DESC" : "created_at DESC, product, seq DESC";
     const query = status === "all"
-      ? env.DB.prepare(`SELECT *, ${count} FROM entries WHERE product = ?1 ORDER BY seq DESC LIMIT 500`).bind(product.id)
-      : env.DB.prepare(`SELECT *, ${count} FROM entries WHERE product = ?1 AND status = ?2 ORDER BY seq DESC LIMIT 500`).bind(product.id, status);
+      ? env.DB.prepare(`SELECT *, ${count} FROM entries WHERE ${within} ORDER BY ${order} LIMIT 500`).bind(ids)
+      : env.DB.prepare(`SELECT *, ${count} FROM entries WHERE ${within} AND status = ?2 ORDER BY ${order} LIMIT 500`).bind(ids, status);
     const { results } = await query.all<Row>();
-    const counts = await env.DB.prepare("SELECT status, COUNT(*) AS n FROM entries WHERE product = ?1 GROUP BY status").bind(product.id).all<{ status: Status; n: number }>();
+    const { results: counted } = await env.DB.prepare(`SELECT product, status, COUNT(*) AS n FROM entries WHERE ${within} GROUP BY product, status`).bind(ids).all<{ product: string; status: Status; n: number }>();
+    const total = (s: Status, id?: string) => counted.filter((c) => c.status === s && (id === undefined || c.product === id)).reduce((n, c) => n + c.n, 0);
     return json({
-      product: product.id,
-      repo: product.repo,
+      ...(product ? { product: product.id, repo: product.repo } : { products: products.map((p) => ({ product: p.id, repo: p.repo, new: total("new", p.id) })) }),
       status,
-      counts: Object.fromEntries(STATUSES.map((s) => [s, counts.results.find((c) => c.status === s)?.n ?? 0])),
+      counts: Object.fromEntries(STATUSES.map((s) => [s, total(s)])),
       entries: results.map(summary),
     }, 200, privateHeaders);
   }

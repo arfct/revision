@@ -42,6 +42,9 @@
     "PRODUCTS": {
       "menagerie": {
         "repo": "arfct/menagerie",
+        // arfct/menagerie is public. Only people who can push file there on arrival;
+        // everyone else's reports wait in /inbox until a member accepts them.
+        "destinations": [{ "adapter": "inbox", "audience": "user" }, { "adapter": "github", "audience": "developer" }],
         "origins": ["https://menagerie.fyi", "http://localhost:*"]
       },
       // The activity board, served on the tailnet; test copies run on loopback ports.

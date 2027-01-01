@@ -36,7 +36,14 @@ export function preflight(env: Env, request: Request): Response {
 /** Set by src/session.ts on a request that came with a grant; a client's own value is removed. */
 export const SCOPE_HEADER = "X-Revision-Scope";
 
-/** The one product a request's credential is good for, or null for a GitHub token. */
+/**
+ * The scope of a grant for the relay's own /inbox page: every product of one organization,
+ * in the inbox API only. Every other endpoint compares a scope with a product ID, and no
+ * product ID has a colon, so they all refuse it.
+ */
+export const inboxScope = (owner: string): string => `inbox:${owner}`;
+
+/** What a request's credential is good for, a product or an inboxScope, or null for a GitHub token. */
 export const tokenScope = (request: Request): string | null => request.headers.get(SCOPE_HEADER);
 
 /**

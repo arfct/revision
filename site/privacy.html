@@ -35,7 +35,7 @@
 <div class="head"><div class="wrap narrow">
 <span class="overline">Revision</span>
 <h1 class="h3">Privacy policy</h1>
-<p class="sub">Last updated: <time datetime="2026-12-31">December 31, 2026</time></p>
+<p class="sub">Last updated: <time datetime="2027-01-02">January 2, 2027</time></p>
 <p class="sub">Revision is made by the Artifact Creative Foundation. It was first named Feedback, and the API, the web element and the relay's address keep that name. This policy covers the relay at feedback.artifact.com, this site, and the clients. It is written from the code in <a href="https://github.com/arfct/revision">arfct/revision</a>. Version 2 of the relay is deployed, and it stores every revision it accepts. Parts marked "in development" describe clients that have no release. Someone who runs their own relay is responsible for the data on it.</p>
 </div></div>
 <div class="wrap narrow doc">
@@ -61,8 +61,9 @@
 <ul>
 <li><strong>The relay</strong>, a Cloudflare Worker. Cloudflare processes the request, including your IP address. The relay counts revisions per IP address to enforce its limit of 10 per 10 minutes. It writes a log line per revision with the product, the outcome and the issue number. The line has no message text, no picture and no IP address. Opening feedback asks the relay for the product's settings. That request names the product and carries nothing you wrote. The browser extension asks instead which products list the site you are on. Its request carries that site's origin (scheme, host and port) and your GitHub token, and is made only after you have set a hosted relay and signed in. On a website that embeds Revision, a small script loads from the relay on every visit, before anyone opens feedback, so Cloudflare receives that request too.</li>
 <li><strong>From the browser extension</strong>, only the places you set up. It has no relay built in: it sends to the hosted relay whose address you type in its options, to an agent on your computer through a local relay you pair with, or to both. Copying or saving the image or the PDF sends nothing. When Revision for Mac is waiting for a page, a click on the extension sends that page's address, title and the elements under the app's pins to the app: directly if you connected the two in the extension's options, or through the local relay. That stays on your computer.</li>
-<li><strong>GitHub</strong>, for a product whose destination is GitHub. The revision becomes an issue in the product's repository. Anyone who can read that repository can read the issue and its screenshots. If you signed in and can write to the repository, the issue is filed under your name. Otherwise it is filed by the relay's account, and if you signed in the issue reads "From @login" so that GitHub tells you about replies.</li>
+<li><strong>GitHub</strong>, for a product whose destination is GitHub. The revision becomes an issue in the product's repository. On Artifact's relay, a revision from someone signed in who can push to the product's repository becomes an issue when it arrives. Every other revision, anonymous ones included, waits in the inbox and becomes an issue only if a member of the team accepts it. Anyone who can read that repository can read the issue and its screenshots. If you signed in and can write to the repository, the issue is filed under your name. Otherwise it is filed by the relay's account, and if you signed in the issue reads "From @login" so that GitHub tells you about replies.</li>
 <li><strong>The relay's own storage</strong>, for every revision the relay accepts, whatever its destination. The text record (message, comments, details, and your GitHub login if you signed in) goes in a Cloudflare D1 database. The screenshots go in a Cloudflare R2 bucket. A product that uses the inbox or the workspace keeps its revisions here and files nothing on GitHub until someone accepts or publishes one. The relay checks a reader's write access to the product's repository on each request.</li>
+<li><strong>Artifact's team</strong>, on Artifact's relay. Every revision is reviewed by the team. Its text, your GitHub login if you signed in and a link to the revision pass through the outside services the team uses for its own work. The screenshots are not copied there.</li>
 </ul>
 
 <h2 id="retention">How long it is kept</h2>
@@ -73,6 +74,7 @@
 <li>A revision the browser extension could not deliver stays in the extension's storage on your device until it is delivered or you discard it in the extension's options.</li>
 <li>Inbox screenshots are deleted 30 days after the revision is accepted, declined or marked duplicate. The text record stays.</li>
 <li>An inbox revision nobody has triaged after 180 days is declined by the relay.</li>
+<li>A copy of the text in a service the team uses stays until it is deleted there.</li>
 <li>The per-address counter is held in memory and drops a revision from its count after 10 minutes.</li>
 </ul>
 
@@ -108,7 +110,7 @@
 </ul>
 
 <h2 id="contact">Contact and changes</h2>
-<p>Questions and deletion requests go to <a href="mailto:support@artifact.com">support@artifact.com</a>. Include the revision's issue link or number so it can be found. When this policy changes, the date at the top changes with it.</p>
+<p>Questions and deletion requests go to <a href="mailto:support@artifact.com">support@artifact.com</a>. Include the revision's issue link or its report number so it can be found. When this policy changes, the date at the top changes with it.</p>
 </div>
 </main>
 <footer class="footer"><div class="wrap">

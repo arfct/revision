@@ -36,6 +36,8 @@
       "arfct": {
         "webReview": false,
         "assignee": "artifact-agent",
+        // Every sheet links this policy on the step with Send.
+        "privacy": "https://feedback.artifact.com/privacy",
         "destinations": [
           { "adapter": "inbox", "audience": "user" },
           { "adapter": "github", "audience": "developer" },

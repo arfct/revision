@@ -168,6 +168,8 @@ textarea { box-sizing: border-box; width: 100%; height: 88px; resize: none; font
 .mark.active span { box-shadow: 0 0 0 3px var(--fb-note), 0 0 0 5px var(--fb-note-edge), 0 1px 4px 5px rgb(0 0 0 / 0.4); }
 .sender { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--fb-muted); font-size: 13px; }
 .sender button { font-size: 13px; }
+.policy { margin: 0; color: var(--fb-muted); font-size: 13px; }
+.policy a { color: inherit; text-underline-offset: 2px; }
 .primary { background: var(--fb-note); color: var(--fb-note-edge); border-color: var(--fb-note-edge); padding: 10px; font-weight: 600; }
 /* Long-pressing Send opens its menu above the button. */
 .send { position: relative; display: grid; }
@@ -251,6 +253,7 @@ const TEMPLATE = `
           <button type="submit" class="primary">Save review</button>
         </div>
         <div class="sender"></div>
+        <p class="policy" hidden>Handled by Revision. <a target="_blank" rel="noopener">Privacy policy</a></p>
       </div>
     </div>
     <div class="done" hidden>
@@ -297,6 +300,8 @@ class FeedbackWidget extends HTMLElement {
   #opening = false;
   /** The login "Send and assign" assigns to, from the relay's settings. @type {string | null} */
   #assignee = null;
+  /** The relay's privacy policy, from its settings. Empty hides the line. */
+  #privacy = "";
   /** The product the relay named for this origin, for a widget with no product attribute. */
   #knownProduct = "";
   /** False when the product's settings leave the sign-in row out. */
@@ -388,6 +393,8 @@ class FeedbackWidget extends HTMLElement {
     submit.disabled = !this.#relay;
     if (!this.#relay) this.#status(this.#local ? "Set the relay to your local feedback server’s loopback URL." : "Set the widget’s relay attribute to the feedback server’s URL.");
     this.#renderSender();
+    this.#$(".policy").hidden = !this.#privacy;
+    if (this.#privacy) this.#$(".policy a").href = this.#privacy;
     this.dataset.feedbackPageTheme = pageTheme();
     dialog.showModal();
     this.#redraw();
@@ -423,6 +430,7 @@ class FeedbackWidget extends HTMLElement {
   async #loadSettings() {
     this.#defaultMode = "pins";
     this.#assignee = null;
+    this.#privacy = "";
     if (this.#local || !this.#relay) return;
     const query = new URLSearchParams(this.#product ? { product: this.#product } : {});
     try {
@@ -433,6 +441,7 @@ class FeedbackWidget extends HTMLElement {
         this.#offersSignIn = settings.signIn !== false;
         this.#defaultMode = settings.reviewMode === "markup" ? "markup" : "pins";
         this.#assignee = typeof settings.assignee === "string" && settings.assignee ? settings.assignee : null;
+        this.#privacy = typeof settings.privacy === "string" && settings.privacy.startsWith("https://") ? settings.privacy : "";
       }
     } catch { /* Without settings the sheet opens on pins. */ }
   }

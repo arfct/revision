@@ -31,6 +31,8 @@ data class RevisionSettings(
      * which keeps only the first `image` and files every comment on it.
      */
     val maxScreenshots: Int? = null,
+    /** The relay's privacy policy, linked on the step with Send. Null when the relay names none or it isn't https. */
+    val privacy: String? = null,
 ) {
     companion object {
         val DEFAULT = RevisionSettings(RevisionReviewMode.Pins, webReview = true, autoCreateIssues = null)
@@ -39,7 +41,8 @@ data class RevisionSettings(
             val mode = RevisionReviewMode.entries.firstOrNull { it.raw == JsonText.string(obj["reviewMode"]) } ?: RevisionReviewMode.Pins
             val destination = RevisionDestination.entries.firstOrNull { it.raw == JsonText.string(obj["destination"]) } ?: RevisionDestination.GitHub
             val maxScreenshots = JsonText.number(obj["maxScreenshots"])?.toInt()?.takeIf { it >= 1 }
-            return RevisionSettings(mode, bool(obj["webReview"]) ?: true, bool(obj["autoCreateIssues"]), destination, maxScreenshots)
+            val privacy = JsonText.string(obj["privacy"])?.takeIf { it.startsWith("https://") }
+            return RevisionSettings(mode, bool(obj["webReview"]) ?: true, bool(obj["autoCreateIssues"]), destination, maxScreenshots, privacy)
         }
     }
 }

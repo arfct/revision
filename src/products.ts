@@ -18,6 +18,8 @@ export interface FeedbackSettings {
   destination: "github" | "inbox";
   /** false leaves "Sign in with GitHub" out of the web sheet, for a product whose users have no GitHub login. */
   signIn?: boolean;
+  /** The https address of the privacy policy that covers reports. The sheets link it; unset means they show no line. */
+  privacy?: string;
 }
 
 /** Who sent a report. A developer is signed in and can push to the product's repo; everyone else is a user. */
@@ -179,9 +181,11 @@ export function productSettings(env: Env, product: Product): FeedbackSettings {
   const listed = listedDestinations(env, product);
   const autoCreateIssues = product.autoCreateIssues ?? org?.autoCreateIssues;
   const assignee = validLogin(product.assignee ?? org?.assignee);
+  const privacy = httpsUrl(product.privacy ?? org?.privacy);
   return {
     ...(autoCreateIssues === undefined ? {} : { autoCreateIssues }),
     ...(assignee ? { assignee } : {}),
+    ...(privacy ? { privacy } : {}),
     reviewMode: (product.reviewMode ?? org?.reviewMode) === "markup" ? "markup" : "pins",
     webReview: (product.webReview ?? org?.webReview) !== false,
     // With a destinations list, clients only need to know whether an issue link comes back.
@@ -189,6 +193,10 @@ export function productSettings(env: Env, product: Product): FeedbackSettings {
     // A relay with no GitHub OAuth app has no sign-in to offer.
     ...((product.signIn ?? org?.signIn) === false || !env.GITHUB_OAUTH_CLIENT_ID ? { signIn: false } : {}),
   };
+}
+
+function httpsUrl(value: unknown): string | undefined {
+  return typeof value === "string" && URL.canParse(value) && new URL(value).protocol === "https:" ? value : undefined;
 }
 
 /** A GitHub login: letters, digits and single hyphens, 39 characters at most. */

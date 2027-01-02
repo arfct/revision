@@ -128,12 +128,17 @@ internal class RevisionSheetModel(
 
     private var settingsLoaded = false
 
+    /** The relay's privacy policy; null hides its line. */
+    var privacy by mutableStateOf<String?>(null)
+        private set
+
     /** Reads the relay's settings: `maxScreenshots`, and the review mode when [applyMode]. */
     private suspend fun loadSettings(applyMode: Boolean) {
         try {
             val settings = relay.settings()
             settingsLoaded = true
             maxScreenshots = settings.maxScreenshots
+            privacy = settings.privacy
             Log.i(TAG, "settings maxScreenshots=${settings.maxScreenshots ?: "-"}")
             if (applyMode) {
                 mode = settings.reviewMode

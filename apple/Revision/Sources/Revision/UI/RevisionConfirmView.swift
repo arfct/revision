@@ -36,6 +36,7 @@ struct RevisionConfirmView: View {
                     }
                     if isLocal, !isPDF { localNote } else { message }
                     sender
+                    if let privacy = model.privacy, !isLocal { policy(privacy) }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
@@ -64,6 +65,14 @@ struct RevisionConfirmView: View {
             }
         }
         .background(Color.revisionGroupedBackground.ignoresSafeArea())
+    }
+
+    func policy(_ url: URL) -> some View {
+        HStack(spacing: 4) {
+            Text("Handled by Revision.").foregroundStyle(.secondary)
+            Link(destination: url) { Text("Privacy policy").underline() }
+        }
+        .font(.footnote)
     }
 
     /// A local agent alone takes no GitHub account.

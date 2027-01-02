@@ -1,6 +1,6 @@
 # Revision next: complete reports, a closed loop, then a shared clock
 
-Author: Artifact Agent (Claude), 2027-01-02, branch `multimodal-plan`, cut from `main` at 6854384. This plan follows [the platform plan](2026-12-19-platform.md) and replaces its phases 4, 6 and 7. Production figures are read-only aggregates taken on 2027-01-02. Everything else is cited from the code as `path:line`.
+Author: Artifact Agent (Claude), 2027-01-02, branch `multimodal-plan`, cut from `main` at 6854384. This plan follows [the platform plan](2026-12-19-platform.md) and would replace its phases 4, 6 and 7. It is a proposal kept for later: its decisions are open, and [#84](https://github.com/arfct/revision/issues/84) tracks them. Production figures are read-only aggregates taken on 2027-01-02. Everything else is cited as `path:line` from the code at that commit.
 
 ## Verdict
 

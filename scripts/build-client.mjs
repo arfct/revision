@@ -4,8 +4,9 @@
 // The Worker's copies of feedback.js and studio.js leave the screenshot library
 // out and import /v1/screenshot.js when a capture starts. The .js files are whole:
 // `npm run review:local` serves those, and it has no screenshot.js route.
-import { copyFileSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { build } from "esbuild";
+import { committedFiles, pageWithQuantum } from "./quantum-css.mjs";
 
 const screenshot = "export { domToBlob, domToCanvas } from \"modern-screenshot\";";
 const beside = {
@@ -28,6 +29,7 @@ async function bundle(options) {
   return result.outputFiles[0].text;
 }
 
+for (const [file, text] of Object.entries(committedFiles())) writeFileSync(file, text);
 mkdirSync("src/generated", { recursive: true });
 for (const [entry, file, module, options] of [
   ["client/feedback.js", "feedback", "client", { plugins: [beside] }],
@@ -43,11 +45,10 @@ for (const [entry, file, module, options] of [
 }
 
 // The loopback server and the Worker serve the same viewer and widget.
-copyFileSync("client/review.html", "src/generated/review.html");
-const reviewHtml = readFileSync("client/review.html", "utf8");
+const reviewHtml = pageWithQuantum("review");
+writeFileSync("src/generated/review.html", reviewHtml);
 writeFileSync("src/generated/review-page.ts", `export default ${JSON.stringify(reviewHtml)};\n`);
-const inboxHtml = readFileSync("client/inbox.html", "utf8");
-writeFileSync("src/generated/inbox-page.ts", `export default ${JSON.stringify(inboxHtml)};\n`);
+writeFileSync("src/generated/inbox-page.ts", `export default ${JSON.stringify(pageWithQuantum("inbox"))};\n`);
 await build({
   entryPoints: { "review-api": "src/review.ts", promotion: "src/promotion.ts" },
   outdir: "src/generated",

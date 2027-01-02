@@ -17,6 +17,8 @@
 //
 // window.Revision: open(), signIn(), and meta, an object or a function returning one.
 
+import { BUTTON, RED } from "./quantum.js";
+
 /** @typedef {import("./feedback.js").FeedbackWidget} Sheet */
 
 const script = /** @type {HTMLScriptElement} */ (document.currentScript);
@@ -58,17 +60,16 @@ function drawButton() {
   // A constructed stylesheet works under a Content-Security-Policy that refuses inline styles.
   const style = new CSSStyleSheet();
   const side = position === "left" ? "left" : "right";
-  style.replaceSync(`
-    button { position: fixed; ${side}: max(16px, env(safe-area-inset-${side})); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2147483000;
-      min-height: 44px; padding: 0 18px; border: 1.5px solid var(--revision-on-accent, #0b0d12); border-radius: 22px; cursor: pointer;
-      background: var(--revision-accent, #ff3e2f); color: var(--revision-on-accent, #0b0d12); font: 600 15px/1 system-ui, -apple-system, sans-serif; }
-    @supports (color: color(display-p3 0 0 0)) { button { background: var(--revision-accent, color(display-p3 0.9248 0.3131 0.238)); } }
+  style.replaceSync(BUTTON + `
+    button.q-fab { --q-fill: var(--revision-accent, ${RED}); position: fixed; ${side}: max(16px, env(safe-area-inset-${side})); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2147483000;
+      border: 1.5px solid var(--revision-on-accent, #0b0d12); color: var(--revision-on-accent, #0b0d12); }
     button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     button:disabled { cursor: progress; }
     @media print { button { display: none; } }`);
   root.adoptedStyleSheets = [style];
   const button = document.createElement("button");
   button.type = "button";
+  button.className = "q-fab q-fab--extended q-fab--no-icon q-state q-on-fill";
   button.textContent = "Feedback";
   button.onclick = () => {
     button.disabled = true;

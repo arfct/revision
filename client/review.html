@@ -6,62 +6,66 @@
 <meta name="referrer" content="no-referrer">
 <title>Pin review</title>
 <style>
-:root { color-scheme: light dark; --surface: #fff; --bg: #f4f5f7; --ink: #202532; --muted: #596476; --line: #ccd2db; --accent: #293fa6 }
-@media (prefers-color-scheme: dark) { :root { --surface: #242832; --bg: #181a21; --ink: #f4f5f8; --muted: #b0b8c6; --line: #464d59; --accent: #adb9ff } }
+/* @quantum */
+:root { color-scheme: light dark }
 * { box-sizing: border-box }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, system-ui, sans-serif }
+body { margin: 0; background: var(--background) }
 main { max-width: 1500px; margin: auto; padding: clamp(1rem,3vw,3rem) }
 h1,h2,h3,p { margin: 0 }
-h1 { font-size: clamp(1.65rem,3vw,2.5rem); letter-spacing: -.035em }
-h2 { font-size: 1.25rem }
-h3 { font-size: 1rem }
-button,input,textarea { font: inherit; color: inherit }
-button { padding: .4rem .8rem; cursor: pointer; border: 1px solid var(--line); border-radius: .4rem; background: var(--surface) }
-button:hover { border-color: var(--accent) }
-button:disabled { opacity: .55; cursor: wait }
-button.primary { color: white; background: #293fa6; border-color: #293fa6 }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+a { color: var(--primary) }
+a:focus-visible, summary:focus-visible, input:focus-visible, .marker:focus-visible, .thread:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px }
+/* A 36px button keeps a 44px target. */
+.q-btn { overflow: visible }
+.q-btn::after { content: ""; position: absolute; inset: min(0px,(100% - 44px) / 2) 0 }
 [hidden] { display: none !important }
 header,.bar,.actions { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap }
 header,.bar { justify-content: space-between }
-#status { color: var(--muted); margin: .5rem 0; min-height: 1.5em }
+#status { color: var(--text-medium); margin: .5rem 0; min-height: 1.5em }
 #report { margin: 1rem 0 1.5rem; white-space: pre-wrap; overflow-wrap: anywhere }
 .grid { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(280px,1fr); gap: 1.25rem; align-items: start }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: .65rem; padding: 1rem; min-width: 0 }
+.panel { max-width: none; padding: var(--space-16); min-width: 0 }
+.panel.panel { display: block }
 figure { text-align: center; margin: 0 }
-figcaption { margin: 0 0 .65rem; color: var(--muted) }
+figcaption { margin: 0 0 .65rem; color: var(--text-medium) }
 #stage { display: inline-block; position: relative; max-width: 100%; vertical-align: top; cursor: crosshair }
 #shot { display: block; max-width: 100%; height: auto }
-.marker { position: absolute; transform: translate(-50%,-50%); height: 1.75rem; min-width: 1.75rem; font-weight: 650; line-height: 1; padding: .12rem; border-radius: 2rem; border: 2px solid white; background: #293fa6; color: white; box-shadow: 0 1px 4px #1119 }
-.marker.resolved { color: #252a34; background: #e1e4ea; border-style: dashed }
-.region { position: absolute; border: 2px solid #293fa6; border-radius: .25rem; box-shadow: 0 0 0 1px white, inset 0 0 0 1px white; background: #293fa61a; pointer-events: none }
-.region.resolved { border-style: dashed; border-color: #8a93a3; background: none }
+/* The same red pins and regions as the widget: a red fill with an ink edge and ink text. */
+.marker { position: absolute; transform: translate(-50%,-50%); display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 .35rem; border: 2px solid #0b0d12; border-radius: 14px; background: var(--red-600); color: #0b0d12; font: 700 14px/1 var(--font-sans); letter-spacing: 0; box-shadow: 0 0 0 1px rgb(255 255 255 / .7), 0 1px 4px rgb(0 0 0 / .4); cursor: pointer }
+.marker.resolved { color: var(--text-high); background: var(--surface); border: 2px dashed var(--outline) }
+.region { position: absolute; border: 3px solid var(--red-600); box-shadow: 0 0 0 1.5px #0b0d12, inset 0 0 0 1.5px #0b0d12; background: color-mix(in srgb, var(--red-600) 10%, transparent); pointer-events: none }
+.region.resolved { border: 2px dashed #0b0d12; box-shadow: 0 0 0 1px rgb(255 255 255 / .7); background: none }
 .region + .marker { transform: translate(-35%,-35%) }
 @media (pointer: coarse) { .marker { min-width: 44px; height: 44px } }
-.meta { font-size: .88rem; color: var(--muted) }
+.meta { color: var(--text-medium) }
 #threads,.messages { display: grid; gap: .85rem; margin: .8rem 0 }
-.thread { border-top: 1px solid var(--line); padding: .85rem 0 0 }
+.thread { border-top: 1px solid var(--divider); padding: .85rem 0 0 }
 .thread h3 { margin-bottom: .25rem }
 .message p { white-space: pre-wrap; overflow-wrap: anywhere }
 .thread .actions { margin-top: .6rem }
-.replies { margin: .55rem 0 0 .3rem; padding-left: .75rem; border-left: 2px solid var(--line) }
+.replies { margin: .55rem 0 0 .3rem; padding-left: .75rem; border-left: 2px solid var(--divider) }
 .replies > * + * { margin-top: .6rem }
 .show-resolved { display: block; margin-top: .7rem }
 .discussion { margin-top: 1.25rem }
-dialog { width: min(28rem, calc(100vw - 2rem)); max-height: 90svh; overflow-y: auto; border: 1px solid var(--line); border-radius: .6rem; padding: 1.2rem; background: var(--surface); color: var(--ink) }
-dialog::backdrop { background: #0008 }
-form { display: grid; gap: .85rem }
-textarea,input[type=number] { background: var(--surface); border: 1px solid var(--line); border-radius: .4rem; padding: .5rem; width: 100% }
-textarea { min-height: 6rem; resize: vertical }
+dialog.q-dialog { min-width: 0; width: min(28rem, calc(100vw - 2rem)); max-height: 90svh; overflow-y: auto; margin: auto; border: 0; padding: var(--space-24) }
+dialog.q-dialog:not([open]) { display: none }
+dialog::backdrop { background: var(--scrim) }
+form { display: grid; gap: var(--space-12) }
+label .q-field { width: 100%; margin-top: var(--space-4) }
+.q-field__box { height: 44px }
+.q-field .q-field__input { padding: 0 var(--space-12) }
+/* Quantum's field is for one line. The comment wraps, and can be made taller. */
+.q-field__box:has(textarea) { height: auto }
+.q-field textarea.q-field__input { display: block; height: 8rem; min-height: 6rem; padding-block: 10px; line-height: 24px; overflow-y: auto; resize: vertical; white-space: pre-wrap; overflow-wrap: break-word }
+input[type=checkbox] { width: 18px; height: 18px; margin: 0 var(--space-4) 0 0; vertical-align: -3px; accent-color: var(--primary) }
 #coordinates .fields { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem }
 #form-error { overflow-wrap: anywhere }
 /* One thumbnail per screenshot of the report, above the canvas, or beside it when the screenshot leaves room. */
 .strip { display: flex; gap: .5rem; overflow-x: auto; margin: 0 0 .75rem; padding: .15rem; justify-content: center }
-.strip button { position: relative; flex: none; padding: .2rem; width: 6.5rem; height: 5rem; display: grid; place-items: center; background: var(--bg) }
-.strip button[aria-current="true"] { border: 2px solid var(--accent); box-shadow: 0 0 0 1px var(--accent) }
+.strip button { position: relative; flex: none; padding: .2rem; width: 6.5rem; height: 5rem; display: grid; place-items: center; border: 1px solid var(--divider); border-radius: var(--shape-small); background: var(--filled-field); color: inherit; font: inherit; cursor: pointer }
+.strip button[aria-current="true"] { border: 2px solid var(--primary); box-shadow: 0 0 0 1px var(--primary) }
 .strip img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: .2rem }
-.strip .missing { font-size: .75rem; color: var(--muted) }
-.strip .count { position: absolute; right: .2rem; bottom: .2rem; font-size: .72rem; font-weight: 650; padding: 0 .35rem; border-radius: 1rem; background: #293fa6; color: white }
+.strip .missing { font-size: 12px; color: var(--text-medium) }
+.strip .count { position: absolute; right: .2rem; bottom: .2rem; min-width: 18px; padding: 0 5px; border: 1.5px solid #0b0d12; border-radius: 10px; background: var(--red-600); color: #0b0d12; font: 700 11px/15px var(--font-sans); letter-spacing: 0; text-align: center }
 /* Portrait screenshots: the strip is a column to the left of the canvas, so the canvas keeps its height. */
 .shots.side { display: flex; align-items: flex-start; gap: .75rem }
 .shots.side .strip { flex-direction: column; flex: none; overflow-x: hidden; overflow-y: auto; max-height: 85svh; margin: 0; justify-content: flex-start }
@@ -71,43 +75,43 @@ textarea { min-height: 6rem; resize: vertical }
 @media (max-width: 760px) { .grid { grid-template-columns: 1fr } }
 </style>
 </head>
-<body><main>
-<header><h1 id="title">Pin review</h1><div class="actions">
+<body class="q-text q-text--md q-text--primary"><main>
+<header><h1 id="title" class="q-title q-title--lg q-weight--medium">Pin review</h1><div class="actions">
 <a id="back" hidden>All reviews</a>
 <a id="issue-link" hidden target="_blank" rel="noopener noreferrer">View GitHub issue</a>
-<button id="refresh" type="button" hidden>Refresh</button>
-<button id="signin" type="button" hidden>Sign in with GitHub</button>
-<button id="signout" type="button" hidden>Sign out</button>
+<button id="refresh" type="button" class="q-btn q-btn--outline q-state q-focusable" hidden>Refresh</button>
+<button id="signin" type="button" class="q-btn q-btn--outline q-state q-focusable" hidden>Sign in with GitHub</button>
+<button id="signout" type="button" class="q-btn q-btn--outline q-state q-focusable" hidden>Sign out</button>
 </div></header>
-<p id="status" role="status"></p>
+<p id="status" class="q-text q-text--sm" role="status"></p>
 <section id="review" hidden>
 <p id="report"></p>
 <div class="grid">
-<figure id="shot-area" class="panel" aria-label="Review surface and discussion pins">
+<figure id="shot-area" class="panel q-card" aria-label="Review surface and discussion pins">
 <figcaption>Click or tap a spot to leave a pin. Select a numbered pin to read its thread.</figcaption>
 <div id="shots" class="shots">
 <div id="strip" class="strip" role="group" aria-label="Screenshots" hidden></div>
 <div id="stage"><img id="shot" alt="Saved screenshot for this review"><div id="markers"></div></div>
 </div>
 </figure>
-<section class="panel" aria-labelledby="points">
-<div class="bar"><h2 id="points">Discussion points</h2><button type="button" class="primary" id="add">Add pin</button></div>
-<p id="count" class="meta"></p>
+<section class="panel q-card" aria-labelledby="points">
+<div class="bar"><h2 id="points" class="q-title q-title--sm q-weight--medium">Discussion points</h2><button type="button" class="q-btn q-btn--solid q-btn--theme q-state q-on-fill q-focusable" id="add">Add pin</button></div>
+<p id="count" class="meta q-text q-text--sm"></p>
 <label class="show-resolved"><input type="checkbox" id="resolved"> Show resolved points</label>
 <div id="threads"></div>
 </section>
 </div>
-<section class="discussion panel" aria-labelledby="discussion">
-<div class="bar"><h2 id="discussion">General discussion</h2><button id="comment" type="button">Add comment</button></div>
+<section class="discussion panel q-card" aria-labelledby="discussion">
+<div class="bar"><h2 id="discussion" class="q-title q-title--sm q-weight--medium">General discussion</h2><button id="comment" type="button" class="q-btn q-btn--outline q-state q-focusable">Add comment</button></div>
 <div id="comments" class="messages"></div><div id="general-actions" class="actions"></div>
 </section>
 </section>
-<dialog id="composer" aria-labelledby="compose-heading"><form>
-<h2 id="compose-heading"></h2>
-<details id="coordinates"><summary>Pin position</summary><div class="fields"><label>Horizontal (%)<input type="number" id="x" min="0" max="100" step="any" required></label><label>Vertical (%)<input type="number" id="y" min="0" max="100" step="any" required></label></div></details>
-<label><span id="text-label">Comment</span><textarea id="text" maxlength="5000" required></textarea></label>
-<p id="form-error" role="alert" hidden></p>
-<div class="actions"><button type="submit" class="primary" id="save">Save</button><button type="button" id="cancel">Cancel</button></div>
+<dialog id="composer" class="q-dialog" aria-labelledby="compose-heading"><form>
+<h2 id="compose-heading" class="q-title q-title--sm q-weight--medium"></h2>
+<details id="coordinates"><summary>Pin position</summary><div class="fields"><label>Horizontal (%)<span class="q-field q-field--outline"><span class="q-field__box"><input type="number" class="q-field__input" id="x" min="0" max="100" step="any" required></span></span></label><label>Vertical (%)<span class="q-field q-field--outline"><span class="q-field__box"><input type="number" class="q-field__input" id="y" min="0" max="100" step="any" required></span></span></label></div></details>
+<label><span id="text-label">Comment</span><span class="q-field q-field--outline"><span class="q-field__box"><textarea id="text" class="q-field__input" maxlength="5000" required></textarea></span></span></label>
+<p id="form-error" class="q-text q-text--sm q-text--danger" role="alert" hidden></p>
+<div class="actions"><button type="submit" class="q-btn q-btn--solid q-btn--theme q-state q-on-fill q-focusable" id="save">Save</button><button type="button" class="q-btn q-btn--outline q-state q-focusable" id="cancel">Cancel</button></div>
 </form></dialog>
 </main>
 <script type="module">
@@ -160,8 +164,8 @@ function el(tag, text, cls) {
   if (cls) node.className = cls;
   return node;
 }
-function button(text, action) {
-  const b = el("button", text);
+function button(text, action, cls = "q-btn q-btn--outline q-state q-focusable") {
+  const b = el("button", text, cls);
   b.type = "button";
   b.onclick = action;
   return b;
@@ -206,7 +210,7 @@ async function request(suffix, event, optionalImage = false, index = 0) {
 }
 function message(entry) {
   const node = el("div", undefined, "message");
-  if (entry.author) node.append(el("strong", entry.author, "meta"));
+  if (entry.author) node.append(el("strong", entry.author, "meta q-text q-text--sm"));
   node.append(el("p", entry.text));
   return node;
 }
@@ -232,7 +236,7 @@ function pointState(pin) {
 function promotionControls(id, actions) {
   if (!promotable) return false;
   if (current.pendingPromotions?.includes(id)) {
-    actions.append(el("span", "Promotion pending", "meta"));
+    actions.append(el("span", "Promotion pending", "meta q-text q-text--sm"));
     if (current.canPromote) actions.append(button("Retry promotion", () => promote(id)));
     return true;
   }
@@ -312,7 +316,7 @@ function render() {
     const thread = el("article", undefined, "thread");
     thread.id = "thread-" + pin.id;
     thread.tabIndex = -1;
-    thread.append(el("h3", current.promotions?.[pin.id] ? kind + (i + 1) : title));
+    thread.append(el("h3", current.promotions?.[pin.id] ? kind + (i + 1) : title, "q-title q-title--xs q-weight--medium"));
     if (!current.promotions?.[pin.id]) thread.append(message(pin));
     if (!current.promotions?.[pin.id] && pin.replies.length) {
       const replies = el("div", undefined, "replies");
@@ -327,13 +331,13 @@ function render() {
   });
   if (!current.promotions?.general) {
     comments.append(...current.comments.map(message));
-    if (!current.comments.length) comments.append(el("p","No general comments yet.","meta"));
+    if (!current.comments.length) comments.append(el("p","No general comments yet.","meta q-text q-text--sm"));
   }
   const generalActions = byId("general-actions");
   generalActions.replaceChildren();
   byId("comment").hidden = promotionControls("general", generalActions);
   if (local && !current.canPromote && !current.promotions?.general) {
-    generalActions.append(el("p", "Start the local server with a GitHub repository to create an issue from a thread.", "meta"));
+    generalActions.append(el("p", "Start the local server with a GitHub repository to create an issue from a thread.", "meta q-text q-text--sm"));
   }
   review.hidden = false;
 }
@@ -358,7 +362,7 @@ function renderStrip() {
   if (strip.hidden) { strip.replaceChildren(); return; }
   strip.replaceChildren(...images.map((available, index) => {
     const count = current.pins.filter(pin => imageOf(pin) === index).length;
-    const b = button("", () => select(index));
+    const b = button("", () => select(index), "q-focusable");
     b.setAttribute("aria-label", "Screenshot " + (index + 1) + " of " + images.length + (count ? ", " + count + (count === 1 ? " comment" : " comments") : "") + (available ? "" : ", not stored"));
     b.setAttribute("aria-current", String(index === selected));
     const url = imageUrls.get(index);

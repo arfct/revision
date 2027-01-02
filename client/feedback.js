@@ -1,4 +1,5 @@
 import { pageBackground, pageTheme } from "./page-theme.js";
+import { RED, SHEET } from "./quantum.js";
 // <feedback-widget product="…" relay="https://feedback.example.com">
 //
 // The feedback sheet for web pages. Two ways in:
@@ -64,8 +65,6 @@ const INK = "#ff3b30";
 // their text and edge. A page sets --revision-accent and --revision-on-accent on the widget or any ancestor.
 // The defaults are Revision red and ink. A page may set an accent too light to read on white, so every accent
 // fill keeps an on-accent edge.
-const NOTE = "#ff3e2f";
-const NOTE_P3 = "color(display-p3 0.9248 0.3131 0.238)";
 const NOTE_EDGE = "#0b0d12";
 // A press that moves less than this many CSS pixels is a tap, not a drag.
 const TAP_SLOP = 8;
@@ -111,90 +110,91 @@ function absorbSignIn() {
   if (window.name.startsWith(POPUP_PREFIX) && window.opener) window.close();
 }
 
-const STYLE = `
-:host { --fb-bg: #fff; --fb-fg: #1d1d1f; --fb-muted: #6e6e73; --fb-line: #d2d2d7; --fb-radius: 14px; --fb-note: var(--revision-accent, ${NOTE}); --fb-note-edge: var(--revision-on-accent, ${NOTE_EDGE}); }
-@supports (color: color(display-p3 0 0 0)) { :host { --fb-note: var(--revision-accent, ${NOTE_P3}); } }
-:host([data-feedback-page-theme="light"]) { --fb-bg: #1c1c1e; --fb-fg: #f5f5f7; --fb-muted: #ababaf; --fb-line: #48484b; --fb-stage: #27282b; color-scheme: dark; }
-:host([data-feedback-page-theme="dark"]) { --fb-stage: #e9e9ed; color-scheme: light; }
-dialog { box-sizing: border-box; width: min(560px, 100vw - 32px); max-height: calc(100svh - 32px); padding: 0; border: none; border-radius: var(--fb-radius);
-  background: var(--fb-bg); color: var(--fb-fg); font: 15px/1.4 system-ui, -apple-system, sans-serif; overflow: hidden; }
-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+const STYLE = SHEET + `
+:host { --fb-note: var(--revision-accent, ${RED}); --fb-note-edge: var(--revision-on-accent, ${NOTE_EDGE}); color-scheme: light; }
+:host([data-feedback-page-theme="light"]) { color-scheme: dark; }
+dialog { --fb-bg: var(--surface-dp01); --fb-stage: color-mix(in srgb, var(--on-surface) 8%, var(--surface)); box-sizing: border-box; width: min(560px, 100vw - 32px); max-height: calc(100svh - 32px); padding: 0; border: none; border-radius: var(--shape-medium);
+  background: var(--fb-bg); box-shadow: var(--shadow-24); overflow: hidden; }
+dialog::backdrop { background: var(--scrim); }
 @media (max-width: 600px) {
-  dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: var(--fb-radius) var(--fb-radius) 0 0; max-height: 100svh; }
+  dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: var(--shape-medium) var(--shape-medium) 0 0; max-height: 100svh; }
 }
-form { display: flex; flex-direction: column; padding: 16px; max-height: inherit; box-sizing: border-box; overflow-y: auto; }
-.compose { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "header" "stage" "panel"; }
+form { display: flex; flex-direction: column; padding: var(--space-16); max-height: inherit; box-sizing: border-box; overflow-y: auto; }
+.compose { display: grid; gap: var(--space-12); grid-template-columns: minmax(0, 1fr); grid-template-areas: "header" "stage" "panel"; }
 .compose > header { grid-area: header; }
 .stage { grid-area: stage; }
-.panel { grid-area: panel; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.done { display: flex; flex-direction: column; gap: 12px; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-h2 { margin: 0; font-size: 17px; font-weight: 600; }
-button { box-sizing: border-box; min-height: 44px; font: inherit; color: inherit; background: none; border: 1px solid var(--fb-line); border-radius: 8px; padding: 6px 12px; cursor: pointer; touch-action: manipulation; }
-button:focus-visible, textarea:focus-visible, canvas:focus-visible { outline: 2px solid var(--fb-fg); outline-offset: 2px; }
-button[aria-pressed="true"], button[aria-expanded="true"] { background: var(--fb-note); color: var(--fb-note-edge); border-color: var(--fb-note-edge); }
-button:disabled { opacity: 0.4; cursor: default; }
-.close { min-width: 44px; padding: 0; border: none; font-size: 22px; line-height: 1; }
-.stage { position: relative; border: 1px solid var(--fb-line); border-radius: 8px; overflow: hidden; background: var(--fb-line); }
+.panel { grid-area: panel; display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; }
+.done { display: flex; flex-direction: column; gap: var(--space-12); }
+header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
+button { touch-action: manipulation; }
+/* A 36px button keeps a 44px target. Rows of buttons are 8px apart, so two targets never overlap. */
+.q-btn { flex: none; overflow: visible; }
+.q-btn::after { content: ""; position: absolute; inset: min(0px, (100% - 44px) / 2) 0; }
+.q-btn[aria-pressed="true"], .q-btn[aria-expanded="true"] { background: var(--fb-note); color: var(--fb-note-edge); border-color: var(--fb-note-edge); }
+.close { margin-right: calc(-1 * var(--space-8)); }
+.q-field { width: 100%; }
+.q-field__box { height: auto; }
+/* Quantum's field is for one line. The message keeps its own height and wraps. */
+.q-field .q-field__input { display: block; height: 88px; padding: 10px var(--space-12); line-height: 24px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: break-word; }
+.q-field__input::placeholder { color: var(--text-medium); }
+canvas:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.stage { position: relative; border: 1px solid var(--divider); border-radius: var(--shape-small); overflow: hidden; background: var(--fb-stage); }
 .frame { position: relative; margin: auto; }
 .frame canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-.stage .empty { display: grid; place-items: center; gap: 8px; padding: 24px; color: var(--fb-muted); }
-.hint { margin: 0; color: var(--fb-muted); font-size: 14px; }
-.tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.stage .empty { display: grid; place-items: center; gap: var(--space-8); padding: var(--space-24); color: var(--text-medium); }
+.hint { margin: 0; }
+.tools { display: flex; gap: var(--space-8); flex-wrap: wrap; align-items: center; }
 .draw-tools { display: contents; }
-textarea { box-sizing: border-box; width: 100%; height: 88px; resize: none; font: inherit; color: inherit; background: transparent;
-  border: 1px solid var(--fb-line); border-radius: 8px; padding: 8px 10px; }
-.composer { display: grid; gap: 8px; }
-.note-editor { display: grid; gap: 8px; padding: 10px; margin: 5px; border: 1.5px solid var(--fb-note-edge); border-radius: 6px; box-shadow: 0 0 0 3px var(--fb-note), 0 0 0 4.5px var(--fb-note-edge); }
-.note-editor label { font-weight: 600; }
-.note-editor textarea { height: 72px; }
-.editor-actions { display: flex; gap: 8px; }
-.note-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.note-list li { display: flex; align-items: center; gap: 8px; }
-.note-list li.active { font-weight: 600; }
+.composer { display: grid; gap: var(--space-8); }
+.note-editor { padding: var(--space-12); margin: 5px; border: 1.5px solid var(--fb-note-edge); border-radius: var(--shape-small); box-shadow: 0 0 0 3px var(--fb-note), 0 0 0 4.5px var(--fb-note-edge); }
+.note-editor label { font-weight: 500; }
+.note-editor .q-field .q-field__input { height: 72px; }
+.editor-actions { display: flex; gap: var(--space-8); }
+.note-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.note-list li { display: flex; align-items: center; gap: var(--space-8); min-height: 44px; }
+.note-list li.active { font-weight: 500; }
 .num { flex: none; display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; box-sizing: border-box; border: 1.5px solid var(--fb-note-edge); background: var(--fb-note); color: var(--fb-note-edge); font-weight: 700; font-size: 13px; }
 .num.area { border-radius: 3px; }
 .note-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.note-list button { font-size: 13px; }
 .marks { position: absolute; inset: 0; pointer-events: none; }
 /* Ink, accent, ink: the accent line keeps an ink edge on both sides, so it reads on any screenshot. */
 .region { position: absolute; box-sizing: border-box; border: 3px solid var(--fb-note); background: color-mix(in srgb, var(--fb-note) 10%, transparent); box-shadow: 0 0 0 1.5px var(--fb-note-edge), inset 0 0 0 1.5px var(--fb-note-edge); }
 .region.active { background: color-mix(in srgb, var(--fb-note) 22%, transparent); }
 /* A 44px target around a 28px dot; a region's badge sits on its top-left corner. */
-.mark { position: absolute; width: 44px; min-height: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; pointer-events: auto; background: none; }
-.mark span { box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--fb-note-edge); border-radius: 50%; background: var(--fb-note); color: var(--fb-note-edge); font: 700 14px/1 system-ui, sans-serif; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7), 0 1px 4px rgb(0 0 0 / 0.4); }
+.mark { position: absolute; box-sizing: border-box; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; pointer-events: auto; background: none; cursor: pointer; }
+.mark span { box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--fb-note-edge); border-radius: 50%; background: var(--fb-note); color: var(--fb-note-edge); font: 700 14px/1 var(--font-sans); letter-spacing: 0; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7), 0 1px 4px rgb(0 0 0 / 0.4); }
 .mark.area span { border-radius: 3px; }
 /* The comment being edited: a second accent band and ink edge round the marker. */
 .mark.active span { box-shadow: 0 0 0 3px var(--fb-note), 0 0 0 5px var(--fb-note-edge), 0 1px 4px 5px rgb(0 0 0 / 0.4); }
-.sender { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--fb-muted); font-size: 13px; }
-.sender button { font-size: 13px; }
-.policy { margin: 0; color: var(--fb-muted); font-size: 13px; }
+.sender { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
+.policy { margin: 0; }
 .policy a { color: inherit; text-underline-offset: 2px; }
-.primary { background: var(--fb-note); color: var(--fb-note-edge); border-color: var(--fb-note-edge); padding: 10px; font-weight: 600; }
+/* Red is a fill with an ink edge and ink text, in place of Quantum's white on red. */
+.primary { --q-fill: var(--fb-note); color: var(--fb-note-edge); border: 1.5px solid var(--fb-note-edge); }
 /* Long-pressing Send opens its menu above the button. */
 .send { position: relative; display: grid; }
 .send .primary { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-.send-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 2; display: grid; gap: 4px; padding: 6px; border: 1px solid var(--fb-line); border-radius: 10px; background: var(--fb-bg); box-shadow: 0 6px 24px rgb(0 0 0 / 0.25); }
-.send-menu button { border: none; text-align: left; }
-.send-menu button:hover, .send-menu button:focus-visible { background: var(--fb-line); }
-.status { margin: 0; font-size: 13px; color: var(--fb-muted); }
+.send-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 2; display: grid; max-width: none; }
+.send-menu button { width: 100%; border: 0; background: none; font: inherit; letter-spacing: inherit; text-align: start; }
+.status { margin: 0; }
 .status:empty { display: none; }
 .done p { margin: 0; }
-.done a { color: inherit; font-weight: 600; text-underline-offset: 2px; }
+.done a { color: inherit; font-weight: 500; text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* With a screenshot the sheet fills the viewport: the screenshot beside the panel on wide screens, above it on narrow ones. */
 .surface { inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
 .surface form { height: 100%; padding: 0; overflow: hidden; }
 .surface .compose { height: 100%; gap: 0; grid-template-columns: minmax(0, 1fr) min(24rem, 40vw); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "stage header" "stage panel"; }
-.surface .compose > header { padding: max(12px, env(safe-area-inset-top)) 16px 4px; background: var(--fb-bg); }
-.surface .stage { display: grid; place-items: center; min-height: 0; border: 0; border-radius: 0; background: var(--fb-stage, #27282b); container-type: size; }
+.surface .compose > header { padding: max(12px, env(safe-area-inset-top)) var(--space-16) var(--space-4); background: var(--fb-bg); }
+.surface .stage { display: grid; place-items: center; min-height: 0; border: 0; border-radius: 0; container-type: size; }
 .surface .frame { width: min(calc(100cqw - 32px), calc((100cqh - 32px) * var(--frame-ratio))); aspect-ratio: var(--frame-ratio); }
-.surface .panel { overflow-y: auto; padding: 8px 16px max(16px, env(safe-area-inset-bottom)); }
+.surface .panel { overflow-y: auto; padding: var(--space-8) var(--space-16) max(16px, env(safe-area-inset-bottom)); }
 @media (max-width: 720px) {
   .surface form { overflow-y: auto; }
   .surface .compose { height: auto; min-height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "header" "stage" "panel"; }
-  .surface .compose > header { position: sticky; top: 0; z-index: 1; padding-bottom: 8px; }
+  .surface .compose > header { position: sticky; top: 0; z-index: 1; padding-bottom: var(--space-8); }
   .surface .stage { height: 58dvh; transition: height 0.15s; }
   /* While a comment is open, the screenshot shrinks so the editor below it stays above the keyboard. */
   .surface.editing .stage { height: 34dvh; }
@@ -205,13 +205,16 @@ textarea { box-sizing: border-box; width: 100%; height: 88px; resize: none; font
 [hidden] { display: none !important; }
 `;
 
+// Material Symbols Outlined "close" at weight 300, as Quantum draws it. Quantum loads the web font, which a page's policy may refuse.
+const CLOSE = `<svg viewBox="0 -960 960 960" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="m250.92-218.92-32-32L448-480 218.92-709.08l32-32L480-512l229.08-229.08 32 32L512-480l229.08 229.08-32 32L480-448 250.92-218.92Z"/></svg>`;
+
 const TEMPLATE = `
-<dialog aria-labelledby="fb-title">
+<dialog class="q-text q-text--sm q-text--primary" aria-labelledby="fb-title">
   <form method="dialog" novalidate>
     <div class="compose">
       <header>
-        <h2 id="fb-title">Page review</h2>
-        <button type="button" class="close" data-action="close" aria-label="Close">×</button>
+        <h2 id="fb-title" class="q-title q-title--sm q-weight--medium">Page review</h2>
+        <button type="button" class="close q-icon-btn q-state q-focusable" data-action="close" aria-label="Close">${CLOSE}</button>
       </header>
       <div class="stage">
         <div class="frame">
@@ -220,46 +223,46 @@ const TEMPLATE = `
         </div>
         <div class="empty" hidden>
           <span>No screenshot</span>
-          <button type="button" data-action="capture-screen">Capture screen</button>
+          <button type="button" class="q-btn q-btn--outline q-state q-focusable" data-action="capture-screen">Capture screen</button>
         </div>
       </div>
       <div class="panel">
-        <p class="hint" id="fb-hint"></p>
+        <p class="hint q-text q-text--sm q-text--secondary" id="fb-hint"></p>
         <div class="tools" role="toolbar" aria-label="Screenshot tools">
-          <button type="button" data-tool="comment" aria-pressed="true">Comment</button>
-          <button type="button" data-action="draw" aria-expanded="false" aria-controls="fb-draw">Draw</button>
+          <button type="button" class="q-btn q-btn--outline q-state q-focusable" data-tool="comment" aria-pressed="true">Comment</button>
+          <button type="button" class="q-btn q-btn--outline q-state q-focusable" data-action="draw" aria-expanded="false" aria-controls="fb-draw">Draw</button>
           <span class="draw-tools" id="fb-draw" hidden>
-            <button type="button" data-tool="pen" aria-pressed="false">Pen</button>
-            <button type="button" data-tool="box" aria-pressed="false">Box</button>
-            <button type="button" data-tool="redact" aria-pressed="false">Redact</button>
-            <button type="button" data-action="undo" disabled>Undo</button>
+            <button type="button" class="q-btn q-btn--outline q-state q-focusable" data-tool="pen" aria-pressed="false">Pen</button>
+            <button type="button" class="q-btn q-btn--outline q-state q-focusable" data-tool="box" aria-pressed="false">Box</button>
+            <button type="button" class="q-btn q-btn--outline q-state q-focusable" data-tool="redact" aria-pressed="false">Redact</button>
+            <button type="button" class="q-btn q-btn--outline q-state q-focusable" data-action="undo" disabled>Undo</button>
           </span>
         </div>
         <div class="composer">
           <label for="fb-message" class="visually-hidden">Message about the whole screen</label>
-          <textarea id="fb-message" placeholder="What happened?" maxlength="5000" enterkeyhint="done"></textarea>
+          <div class="q-field q-field--outline"><div class="q-field__box"><textarea id="fb-message" class="q-field__input" placeholder="What happened?" maxlength="5000" enterkeyhint="done"></textarea></div></div>
           <div class="editor-actions" hidden>
-            <button type="button" data-action="save-note">Save</button>
-            <button type="button" data-action="remove-note">Remove</button>
+            <button type="button" class="q-btn q-btn--outline q-state q-focusable" data-action="save-note">Save</button>
+            <button type="button" class="q-btn q-btn--outline q-state q-focusable" data-action="remove-note">Remove</button>
           </div>
         </div>
         <ol class="note-list" aria-label="Comments on the screenshot" hidden></ol>
-        <p class="status" role="status"></p>
+        <p class="status q-text q-text--sm q-text--secondary" role="status"></p>
         <div class="send">
-          <div class="send-menu" role="menu" aria-label="Send options" hidden>
-            <button type="button" role="menuitem" data-action="send"></button>
-            <button type="button" role="menuitem" data-action="send-assign"></button>
+          <div class="send-menu q-menu" role="menu" aria-label="Send options" hidden>
+            <button type="button" class="q-menu__item q-focusable" role="menuitem" data-action="send"></button>
+            <button type="button" class="q-menu__item q-focusable" role="menuitem" data-action="send-assign"></button>
           </div>
-          <button type="submit" class="primary">Save review</button>
+          <button type="submit" class="primary q-btn q-btn--solid q-btn--lg q-state q-on-fill q-focusable">Save review</button>
         </div>
-        <div class="sender"></div>
-        <p class="policy" hidden>Handled by Revision. <a target="_blank" rel="noopener">Privacy policy</a></p>
+        <div class="sender q-text q-text--sm q-text--secondary"></div>
+        <p class="policy q-text q-text--sm q-text--secondary" hidden>Handled by Revision. <a target="_blank" rel="noopener">Privacy policy</a></p>
       </div>
     </div>
     <div class="done" hidden>
       <header>
         <p class="done-text">Sent.</p>
-        <button type="button" class="close" data-action="close" aria-label="Close">×</button>
+        <button type="button" class="close q-icon-btn q-state q-focusable" data-action="close" aria-label="Close">${CLOSE}</button>
       </header>
       <a class="issue-link" target="_blank" rel="noopener" hidden></a>
       <a class="review-link" target="_blank" rel="noopener" hidden>Open screenshot review</a>
@@ -852,6 +855,7 @@ class FeedbackWidget extends HTMLElement {
       text.textContent = note.text;
       const edit = document.createElement("button");
       edit.type = "button";
+      edit.className = "q-btn q-btn--outline q-state q-focusable";
       edit.dataset.note = String(index);
       edit.textContent = "Edit";
       edit.setAttribute("aria-label", `Edit ${kind.toLowerCase()} ${number}`);
@@ -969,7 +973,7 @@ class FeedbackWidget extends HTMLElement {
     const scale = this.#scale();
     // The canvas can't read a custom property, so the theme's two colours are resolved from the host.
     const theme = getComputedStyle(this);
-    const accent = theme.getPropertyValue("--fb-note").trim() || NOTE;
+    const accent = theme.getPropertyValue("--fb-note").trim() || RED;
     const onAccent = theme.getPropertyValue("--fb-note-edge").trim() || NOTE_EDGE;
     const region = this.#press?.region;
     if (region) {
@@ -1162,11 +1166,11 @@ class FeedbackWidget extends HTMLElement {
     if (row.hidden) return;
     const login = storage.get(this.#loginKey);
     if (storage.get(this.#tokenKey)) {
-      row.innerHTML = `<span></span><button type="button" data-action="sign-out">Sign out</button>`;
+      row.innerHTML = `<span></span><button type="button" class="q-btn q-btn--outline q-state q-focusable" data-action="sign-out">Sign out</button>`;
       const who = login ? `Sending as @${login}` : "Signed in with GitHub";
       row.querySelector("span").textContent = this.#canAssign ? `${who}. Hold ${this.#sendLabel} to assign it.` : who;
     } else {
-      row.innerHTML = `<span></span><button type="button" data-action="sign-in">Sign in with GitHub</button>`;
+      row.innerHTML = `<span></span><button type="button" class="q-btn q-btn--outline q-state q-focusable" data-action="sign-in">Sign in with GitHub</button>`;
       row.querySelector("span").textContent = "Replies reach you through GitHub only when you're signed in.";
     }
   }

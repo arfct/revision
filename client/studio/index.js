@@ -5,13 +5,16 @@ import { capturePage } from "./capture.js";
 import { drawMark, ReviewSurface } from "./surface.js";
 import { StudioTransport } from "./transport.js";
 import { finishSignIn, signIn } from "./session.js";
+import { STUDIO } from "../quantum.js";
 
-function control(text, action, css) {
+const BUTTON = "q-btn q-btn--outline q-state q-focusable";
+
+function control(text, action, css = BUTTON) {
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = text;
   button.onclick = action;
-  if (css) button.className = css;
+  button.className = css;
   return button;
 }
 function node(tag, text) {
@@ -72,7 +75,7 @@ export class FeedbackStudio extends HTMLElement {
 
   connectedCallback() {
     if (!this.#surface) {
-      this.#root.innerHTML = "<style>" + style + "</style>" + markup;
+      this.#root.innerHTML = "<style>" + STUDIO + style + "</style>" + markup;
       this.#surface = new ReviewSurface(
         this.#root,
         () =>
@@ -499,7 +502,7 @@ export class FeedbackStudio extends HTMLElement {
           control(
             n.text + " · " + n.device + " · " + n.theme,
             () => this.#edit(n),
-            "group-note",
+            "group-note q-btn q-state q-focusable",
           ),
         );
       groups.append(group);
@@ -511,7 +514,7 @@ export class FeedbackStudio extends HTMLElement {
       badge.className = "number";
       row.append(
         badge,
-        control(n.text, () => this.#edit(n), "summary"),
+        control(n.text, () => this.#edit(n), "summary q-btn q-state q-focusable"),
         control("Edit", () => this.#edit(n)),
       );
       if (n.snapshotUrl)

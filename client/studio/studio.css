@@ -1,26 +1,9 @@
+/* The q- classes and the variables are Quantum's, in client/quantum.js. */
 :host {
-  font:
-    15px/1.45 system-ui,
-    sans-serif;
   color-scheme: dark;
-  --bg: #1c1c1e;
-  --fg: #f5f5f7;
-  --muted: #b4b4bb;
-  --line: #535358;
-  --stage: #29292d;
-  --accent: #394dcb;
-  --selected: #fff;
-  --selected-ink: #151519;
 }
 :host([data-site-theme="dark"]) {
   color-scheme: light;
-  --bg: #fbfbfd;
-  --fg: #19191d;
-  --muted: #52525a;
-  --line: #bcbcc3;
-  --stage: #e6e6eb;
-  --selected: #202028;
-  --selected-ink: #fff;
 }
 * {
   box-sizing: border-box;
@@ -29,11 +12,10 @@
   display: none !important;
 }
 dialog {
+  --bg: var(--surface-dp01);
   padding: 0;
   background: var(--bg);
-  color: var(--fg);
-  border: 1px solid var(--line);
-  font: inherit;
+  border: 1px solid var(--divider);
 }
 #sheet {
   inset: 0;
@@ -61,16 +43,19 @@ aside {
   flex-direction: column;
 }
 aside {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--divider);
 }
 .rail {
-  padding: 18px 16px;
+  padding: var(--space-16);
   overflow: auto;
   flex: 1;
 }
-h2 {
-  font-size: 18px;
-  margin: 0 0 16px;
+#sheet h2,
+.small h2 {
+  margin: 0 0 var(--space-16);
+}
+h3 {
+  margin: var(--space-16) 0 var(--space-8);
 }
 p {
   overflow-wrap: anywhere;
@@ -79,64 +64,55 @@ p {
 #hint,
 #status,
 #where {
-  color: var(--muted);
-}
-button,
-textarea {
-  font: inherit;
-  color: inherit;
+  color: var(--text-medium);
 }
 button {
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  min-height: 38px;
-  padding: 5px 10px;
-  cursor: pointer;
+  flex: none;
 }
-button:disabled {
-  opacity: 0.55;
-  cursor: default;
+/* A 36px button keeps a 44px target. Rows of buttons are 8px apart, so two targets never overlap. */
+.q-btn {
+  overflow: visible;
 }
-button:focus-visible,
-textarea:focus-visible,
+.q-btn::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, (100% - 44px) / 2) 0;
+}
+.pin:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+input:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--fg);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
-button[aria-pressed="true"],
-.primary {
-  background: var(--selected);
-  color: var(--selected-ink);
-  border-color: var(--selected);
-}
-.accent {
-  background: var(--accent);
-  color: #fff;
-  border-color: transparent;
+.q-btn[aria-pressed="true"] {
+  background: var(--default-fill);
+  color: var(--on-default-fill);
+  border-color: var(--default-fill);
 }
 .tools,
 #variants,
 #variants div {
   display: flex;
-  gap: 6px;
+  gap: var(--space-8);
   align-items: center;
   flex-wrap: wrap;
 }
 .tools {
-  margin: 10px 0;
+  margin: var(--space-12) 0;
 }
 #variants,
 footer {
-  padding: 10px 16px;
+  padding: var(--space-12) var(--space-16);
   background: var(--bg);
 }
 #variants {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--divider);
   gap: 12px;
 }
 footer {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--divider);
   text-align: right;
 }
 .stage {
@@ -145,7 +121,7 @@ footer {
   min-height: 0;
   display: grid;
   place-items: center;
-  background: var(--stage);
+  background: color-mix(in srgb, var(--on-surface) 8%, var(--surface));
   overflow: hidden;
 }
 #frame,
@@ -189,61 +165,71 @@ footer {
 .number {
   box-sizing: border-box;
   border: 1.5px solid #0b0d12;
-  background: #ff3e2f;
-  background: color(display-p3 0.9248 0.3131 0.238);
+  background: var(--red-600);
   color: #0b0d12;
   border-radius: 99px;
-  min-width: 23px;
-  height: 23px;
+  min-width: 24px;
+  height: 24px;
   display: inline-grid;
   place-items: center;
-  font-size: 12px;
-  font-weight: 650;
+  font: 700 12px/1 var(--font-sans);
+  letter-spacing: 0;
 }
 .pin {
   position: absolute;
   transform: translate(-50%, -50%);
   pointer-events: auto;
-  min-height: 23px;
   padding: 1px 4px;
+  cursor: pointer;
   border: 2px solid #0b0d12;
   box-shadow: 0 0 0 1px #fffb, 0 1px 4px #0007;
 }
 .pin[aria-pressed="true"] {
-  box-shadow: 0 0 0 3px #ff3e2f, 0 0 0 5px #0b0d12, 0 1px 4px 5px #0007;
-  box-shadow: 0 0 0 3px color(display-p3 0.9248 0.3131 0.238), 0 0 0 5px #0b0d12, 0 1px 4px 5px #0007;
+  box-shadow: 0 0 0 3px var(--red-600), 0 0 0 5px #0b0d12, 0 1px 4px 5px #0007;
 }
 .region {
   position: absolute;
   box-sizing: border-box;
-  border: 3px solid #ff3e2f;
-  border-color: color(display-p3 0.9248 0.3131 0.238);
-  background: #ff3e2f1a;
-  background: color(display-p3 0.9248 0.3131 0.238 / 0.1);
+  border: 3px solid var(--red-600);
+  background: color-mix(in srgb, var(--red-600) 10%, transparent);
   box-shadow: 0 0 0 1.5px #0b0d12, inset 0 0 0 1.5px #0b0d12;
   pointer-events: none;
 }
 #editor {
   display: grid;
-  gap: 5px;
-  margin: 14px 0;
+  gap: var(--space-8);
+  margin: var(--space-16) 0;
 }
 #editor.targeted {
-  border: 2px solid #4058cf;
-  border-radius: 8px;
-  padding: 8px;
+  border: 2px solid var(--primary);
+  border-radius: var(--shape-medium);
+  padding: var(--space-8);
 }
 #target {
-  font-weight: 600;
+  font-weight: 500;
 }
 textarea {
-  resize: vertical;
-  width: 100%;
   min-height: 76px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: transparent;
-  padding: 8px;
+}
+.q-field {
+  width: 100%;
+}
+.q-field__box {
+  height: auto;
+}
+/* Quantum's field is for one line. The comment wraps, and can be made taller. */
+.q-field .q-field__input {
+  display: block;
+  height: 88px;
+  padding: 10px var(--space-12);
+  line-height: 24px;
+  overflow-y: auto;
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.q-field__input::placeholder {
+  color: var(--text-medium);
 }
 ol {
   list-style: none;
@@ -253,21 +239,18 @@ li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  margin: 5px 0;
+  gap: var(--space-8);
+  min-height: 44px;
 }
 .summary {
+  display: block;
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
-  text-align: left;
-  border: 0;
+  text-align: start;
 }
 #convert {
   width: 100%;
-  margin: 10px 0;
-  background: var(--selected);
-  color: var(--selected-ink);
+  margin: var(--space-12) 0;
 }
 details {
   margin: 8px 0;
@@ -280,32 +263,43 @@ summary {
 }
 .group-note {
   display: block;
-  text-align: start;
+  height: auto;
+  min-height: 44px;
   max-width: 100%;
+  padding-block: var(--space-8);
+  text-align: start;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 .small {
-  padding: 18px;
+  padding: var(--space-24);
   width: min(520px, 94vw);
   max-height: 88dvh;
   overflow: auto;
-  border-radius: 12px;
+  border: 0;
+  border-radius: var(--shape-medium);
+  background: var(--surface-dp24);
+  box-shadow: var(--shadow-24);
 }
 .small::backdrop {
-  background: #0008;
+  background: var(--scrim);
 }
 fieldset {
-  margin: 8px 0;
-  border: 1px solid var(--line);
-  border-radius: 7px;
+  margin: var(--space-8) 0;
+  border: 1px solid var(--divider);
+  border-radius: var(--shape-small);
 }
 fieldset label {
   display: block;
   overflow-wrap: anywhere;
-  padding: 3px;
+  padding: var(--space-8) 0;
 }
 input {
-  margin-right: 6px;
+  width: 18px;
+  height: 18px;
+  margin: 0 var(--space-8) 0 0;
+  vertical-align: -4px;
+  accent-color: var(--primary);
 }
 .playback {
   width: max-content;
@@ -326,7 +320,7 @@ input {
   white-space: pre-wrap;
 }
 a {
-  color: inherit;
+  color: var(--primary);
 }
 @media (max-width: 720px) {
   .workspace {
@@ -335,7 +329,7 @@ a {
   }
   aside {
     border-left: 0;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--divider);
   }
   .rail {
     padding: 10px 14px;

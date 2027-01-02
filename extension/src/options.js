@@ -30,7 +30,7 @@ async function call(type, data = {}) {
 
 /** @param {HTMLElement} parent @param {string} text @param {() => unknown} onClick */
 function button(parent, text, onClick) {
-  const el = Object.assign(document.createElement("button"), { type: "button", textContent: text });
+  const el = Object.assign(document.createElement("button"), { type: "button", className: "q-btn q-btn--outline q-btn--sm q-state q-focusable", textContent: text });
   el.addEventListener("click", () => void onClick());
   parent.append(el);
 }

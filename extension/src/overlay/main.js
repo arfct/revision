@@ -39,14 +39,19 @@ function h(tag, attrs = {}, children = []) {
   return el;
 }
 
+// Material Symbols Outlined "close" and "keyboard_arrow_down" at weight 300, as Quantum draws them. Quantum loads the web font, and the overlay requests nothing.
+const CLOSE = `<svg viewBox="0 -960 960 960" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="m250.92-218.92-32-32L448-480 218.92-709.08l32-32L480-512l229.08-229.08 32 32L512-480l229.08 229.08-32 32L480-448 250.92-218.92Z"/></svg>`;
+const ARROW = `<svg viewBox="0 -960 960 960" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M480-357.85 253.85-584l32.61-32.61L480-423.08l193.54-193.53L706.15-584 480-357.85Z"/></svg>`;
+const BUTTON = "q-btn q-btn--outline q-state q-focusable";
+
 const TEMPLATE = `
-<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+<div class="sheet q-text q-text--sm q-text--primary" role="dialog" aria-modal="true" aria-labelledby="fb-title">
   <header>
     <div>
-      <h2 id="fb-title">Send feedback</h2>
-      <div class="product"></div>
+      <h2 id="fb-title" class="q-title q-title--sm q-weight--medium">Send feedback</h2>
+      <div class="product q-text q-text--sm q-text--secondary"></div>
     </div>
-    <button type="button" class="close" data-action="close" aria-label="Close">×</button>
+    <button type="button" class="close q-icon-btn q-state q-focusable" data-action="close" aria-label="Close">${CLOSE}</button>
   </header>
   <div class="stage">
     <div class="frame">
@@ -55,69 +60,69 @@ const TEMPLATE = `
     </div>
   </div>
   <div class="panel compose">
-    <p class="hint"></p>
+    <p class="hint q-text q-text--sm q-text--secondary"></p>
     <div class="tools" role="toolbar" aria-label="Screenshot tools">
-      <button type="button" data-tool="comment" aria-pressed="true">Comment</button>
+      <button type="button" class="${BUTTON}" data-tool="comment" aria-pressed="true">Comment</button>
       <span class="sep"></span>
-      <button type="button" data-tool="pen" aria-pressed="false">Pen</button>
-      <button type="button" data-tool="box" aria-pressed="false">Box</button>
-      <button type="button" data-tool="redact" aria-pressed="false">Redact</button>
-      <button type="button" data-action="undo" disabled>Undo</button>
+      <button type="button" class="${BUTTON}" data-tool="pen" aria-pressed="false">Pen</button>
+      <button type="button" class="${BUTTON}" data-tool="box" aria-pressed="false">Box</button>
+      <button type="button" class="${BUTTON}" data-tool="redact" aria-pressed="false">Redact</button>
+      <button type="button" class="${BUTTON}" data-action="undo" disabled>Undo</button>
     </div>
     <div class="tray" aria-label="Screenshots"></div>
     <div class="note-editor" hidden>
       <label for="fb-note"></label>
-      <textarea id="fb-note" maxlength="3000" placeholder="What about this?"></textarea>
+      <div class="q-field q-field--outline"><div class="q-field__box"><textarea id="fb-note" class="q-field__input" maxlength="3000" placeholder="What about this?"></textarea></div></div>
       <p class="target"></p>
       <div class="editor-actions">
-        <button type="button" data-action="save-note">Save</button>
-        <button type="button" data-action="remove-note">Remove</button>
+        <button type="button" class="${BUTTON}" data-action="save-note">Save</button>
+        <button type="button" class="${BUTTON}" data-action="remove-note">Remove</button>
       </div>
     </div>
     <ol class="note-list" aria-label="Comments" hidden></ol>
     <div class="row">
       <label for="fb-kind">Kind</label>
-      <select id="fb-kind">
+      <span class="select"><select class="q-select q-select--outline q-focusable" id="fb-kind">
         <option value="bug">Bug</option><option value="idea">Idea</option><option value="question">Question</option><option value="praise">Praise</option><option value="other">Other</option>
-      </select>
+      </select>${ARROW}</span>
     </div>
     <label for="fb-message" class="visually-hidden">Message about the whole page</label>
-    <textarea id="fb-message" placeholder="What happened?" maxlength="5000"></textarea>
-    <label class="toggle"><input type="checkbox" id="fb-record"><span>Record errors on this site<small>Keeps the page's recent console errors and request lines in the page, and adds them to reports you send.</small></span></label>
+    <div class="q-field q-field--outline"><div class="q-field__box"><textarea id="fb-message" class="q-field__input" placeholder="What happened?" maxlength="5000"></textarea></div></div>
+    <label class="toggle"><input type="checkbox" id="fb-record"><span>Record errors on this site<small class="q-text q-text--xs q-text--secondary">Keeps the page's recent console errors and request lines in the page, and adds them to reports you send.</small></span></label>
     <details><summary>What is sent</summary><ul class="context-list"></ul></details>
-    <p class="status" role="status"></p>
+    <p class="status q-text q-text--sm q-text--secondary" role="status"></p>
     <div class="to" hidden>
       <div class="row">
         <label for="fb-product">Send to</label>
-        <select id="fb-product"></select>
+        <span class="select"><select class="q-select q-select--outline q-focusable" id="fb-product"></select>${ARROW}</span>
       </div>
-      <p class="hint why"></p>
+      <p class="hint why q-text q-text--sm q-text--secondary"></p>
       <label class="toggle also"><input type="checkbox" id="fb-also"><span></span></label>
       <div class="row adapter">
         <label for="fb-adapter">Files it in</label>
-        <select id="fb-adapter"></select>
+        <span class="select"><select class="q-select q-select--outline q-focusable" id="fb-adapter"></select>${ARROW}</span>
       </div>
     </div>
-    <button type="button" class="primary" data-action="send">Send</button>
+    <button type="button" class="primary q-btn q-btn--solid q-btn--lg q-state q-on-fill q-focusable" data-action="send">Send</button>
     <div class="row exports">
-      <button type="button" data-action="copy">Copy image</button>
-      <button type="button" data-action="save">Save to file</button>
+      <button type="button" class="${BUTTON}" data-action="copy">Copy image</button>
+      <button type="button" class="${BUTTON}" data-action="save">Save to file</button>
     </div>
     <div class="row exports">
-      <button type="button" data-action="share-pdf" hidden>Share as PDF</button>
-      <button type="button" data-action="save-pdf">Save as PDF</button>
+      <button type="button" class="${BUTTON}" data-action="share-pdf" hidden>Share as PDF</button>
+      <button type="button" class="${BUTTON}" data-action="save-pdf">Save as PDF</button>
     </div>
-    <div class="sender"></div>
+    <div class="sender q-text q-text--sm q-text--secondary"></div>
   </div>
   <div class="done" hidden>
     <div class="results" role="status"></div>
-    <div class="row"><button type="button" data-action="close">Close</button><button type="button" data-action="edit" hidden>Back to the report</button></div>
+    <div class="row"><button type="button" class="${BUTTON}" data-action="close">Close</button><button type="button" class="${BUTTON}" data-action="edit" hidden>Back to the report</button></div>
   </div>
 </div>
-<div class="away" hidden>
+<div class="away q-text q-text--sm q-text--primary" hidden>
   <p>Change the page, then capture it.</p>
-  <button type="button" class="primary" data-action="capture-again">Capture</button>
-  <button type="button" data-action="back">Back</button>
+  <button type="button" class="primary q-btn q-btn--solid q-state q-on-fill q-focusable" data-action="capture-again">Capture</button>
+  <button type="button" class="${BUTTON}" data-action="back">Back</button>
 </div>
 `;
 
@@ -273,12 +278,12 @@ class Overlay {
       thumb.addEventListener("click", () => { this.closeEditor(true); this.current = i; this.renderAll(); });
       tray.append(thumb);
     });
-    const add = h("button", { type: "button", "data-action": "add" }, ["Add another"]);
+    const add = h("button", { type: "button", class: BUTTON, "data-action": "add" }, ["Add another"]);
     if (this.shots.length >= MAX_SCREENSHOTS) add.setAttribute("disabled", "");
     add.addEventListener("click", () => this.goAway());
     tray.append(add);
     if (this.shots.length > 1) {
-      const remove = h("button", { type: "button", "data-action": "remove-shot" }, ["Remove this one"]);
+      const remove = h("button", { type: "button", class: BUTTON, "data-action": "remove-shot" }, ["Remove this one"]);
       remove.addEventListener("click", () => this.removeShot(this.current));
       tray.append(remove);
     }
@@ -318,7 +323,7 @@ class Overlay {
         h("span", { class: "num" + (note.w !== undefined ? " area" : "") }, [String(i + 1)]),
         h("span", { class: "note-text" }, [(note.text || "No text") + where]),
       ]);
-      const edit = h("button", { type: "button" }, ["Edit"]);
+      const edit = h("button", { type: "button", class: BUTTON }, ["Edit"]);
       edit.addEventListener("click", () => { this.current = note.shot; this.renderAll(); this.openEditor(i, false); });
       item.append(edit);
       list.append(item);
@@ -365,7 +370,7 @@ class Overlay {
     const sender = this.$(".sender");
     sender.replaceChildren();
     const line = (/** @type {string} */ text, /** @type {string} */ action) => {
-      const button = h("button", { type: "button" }, [action]);
+      const button = h("button", { type: "button", class: BUTTON }, [action]);
       button.addEventListener("click", () => void call("options"));
       sender.append(h("div", {}, [h("span", {}, [text]), ...(action ? [button] : [])]));
     };
@@ -945,7 +950,7 @@ class Overlay {
           if (url) more.append(h("a", { class: "done-link", href: url, target: "_blank", rel: "noopener" }, [issue ? "Open the issue" : "Follow this report"]));
         } else {
           text.textContent = state === "queued" ? `Not sent to ${name} yet. ${error} The report will be sent again from this browser.` : `Not sent to ${name}. ${error}`;
-          const again = h("button", { type: "button" }, ["Try again"]);
+          const again = h("button", { type: "button", class: BUTTON }, ["Try again"]);
           again.addEventListener("click", () => void deliver());
           more.append(again);
         }

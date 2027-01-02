@@ -6,54 +6,53 @@
 <meta name="referrer" content="no-referrer">
 <title>Inbox</title>
 <style>
-:root { color-scheme: light dark; --surface: #fff; --bg: #f4f5f7; --ink: #202532; --muted: #596476; --line: #ccd2db; --accent: #293fa6 }
-@media (prefers-color-scheme: dark) { :root { --surface: #242832; --bg: #181a21; --ink: #f4f5f8; --muted: #b0b8c6; --line: #464d59; --accent: #adb9ff } }
+/* @quantum */
+:root { color-scheme: light dark }
 * { box-sizing: border-box }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, system-ui, sans-serif }
+body { margin: 0; background: var(--background) }
 main { max-width: 1300px; margin: auto; padding: clamp(1rem,3vw,3rem) }
 h1,h2,p { margin: 0 }
-h1 { font-size: clamp(1.65rem,3vw,2.5rem); letter-spacing: -.035em }
-h2 { font-size: 1.25rem }
-a { color: var(--accent) }
-button,select { font: inherit; color: inherit }
-button,select { padding: .4rem .8rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--surface) }
-button { cursor: pointer }
-button:hover { border-color: var(--accent) }
-button:disabled { opacity: .55; cursor: wait }
-button.primary { color: white; background: #293fa6; border-color: #293fa6 }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+a { color: var(--primary) }
+a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px }
+/* A 36px button keeps a 44px target. */
+.q-btn { overflow: visible }
+.q-btn::after { content: ""; position: absolute; inset: min(0px,(100% - 44px) / 2) 0 }
+.select { position: relative; display: inline-flex }
+.select select { appearance: none; width: 100%; padding-inline-end: 40px; text-overflow: ellipsis }
+.select svg { position: absolute; top: 8px; right: 12px; pointer-events: none }
 [hidden] { display: none !important }
 header,.bar,.actions { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap }
 header,.bar { justify-content: space-between }
-#status { color: var(--muted); margin: .5rem 0; min-height: 1.5em }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: .65rem; padding: 1rem; min-width: 0 }
+#status { color: var(--text-medium); margin: .5rem 0; min-height: 1.5em }
+.panel { display: block; max-width: none; padding: var(--space-16); min-width: 0 }
 #list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .5rem }
-#list button { width: 100%; text-align: left; display: grid; grid-template-columns: 4.5rem minmax(0,1fr) auto; gap: .75rem; align-items: baseline; padding: .75rem 1rem }
-.num { color: var(--muted); font-variant-numeric: tabular-nums }
-.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
-.meta { color: var(--muted); font-size: .9rem }
-.badge { display: inline-block; font-size: .8rem; padding: 0 .45rem; border-radius: 1rem; border: 1px solid var(--line); color: var(--muted) }
+#list button { width: 100%; max-width: none; text-align: start; font: inherit; letter-spacing: inherit; cursor: pointer; display: grid; grid-template-columns: 4.5rem minmax(0,1fr) auto; gap: var(--space-12); align-items: baseline; padding: var(--space-12) var(--space-16) }
+.num { color: var(--text-medium); font-variant-numeric: tabular-nums }
+.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500 }
+.meta { color: var(--text-medium) }
+.badge { display: inline-block; font-size: 12px; line-height: 18px; padding: 0 var(--space-8); border-radius: var(--shape-chip); border: 1px solid var(--divider); color: var(--text-medium) }
 .grid { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(280px,1fr); gap: 1.25rem; align-items: start; margin-top: 1rem }
 .shot-wrap { position: relative; display: inline-block; max-width: 100%; line-height: 0 }
-#shot { max-width: 100%; height: auto; border-radius: .4rem; border: 1px solid var(--line) }
-.marker { position: absolute; transform: translate(-50%,-50%); min-width: 28px; height: 28px; padding: 0 .35rem; border-radius: 14px; background: #293fa6; color: white; border: 2px solid white; font: 600 14px/24px system-ui, sans-serif; text-align: center; box-shadow: 0 1px 4px #0006 }
-.region { position: absolute; border: 2px solid #293fa6; box-shadow: inset 0 0 0 1px white; background: #293fa61a }
+#shot { max-width: 100%; height: auto; border-radius: var(--shape-small); border: 1px solid var(--divider) }
+/* The same red pins and regions as the widget: a red fill with an ink edge and ink text. */
+.marker { position: absolute; transform: translate(-50%,-50%); display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 .35rem; border: 2px solid #0b0d12; border-radius: 14px; background: var(--red-600); color: #0b0d12; font: 700 14px/1 var(--font-sans); letter-spacing: 0; box-shadow: 0 0 0 1px rgb(255 255 255 / .7), 0 1px 4px rgb(0 0 0 / .4) }
+.region { position: absolute; border: 3px solid var(--red-600); box-shadow: 0 0 0 1.5px #0b0d12, inset 0 0 0 1.5px #0b0d12; background: color-mix(in srgb, var(--red-600) 10%, transparent) }
 #message { white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0 1rem }
 #comments { margin: 0 0 1rem; padding-left: 1.5rem }
 #comments li { overflow-wrap: anywhere; margin-bottom: .35rem }
-#details { width: 100%; border-collapse: collapse; font-size: .9rem; margin-bottom: 1rem }
-#details td { border-top: 1px solid var(--line); padding: .25rem .4rem; overflow-wrap: anywhere }
-#details td:first-child { color: var(--muted); white-space: nowrap }
+#details { width: 100%; border-collapse: collapse; margin-bottom: 1rem }
+#details td { border-top: 1px solid var(--divider); padding: .25rem .4rem; overflow-wrap: anywhere }
+#details td:first-child { color: var(--text-medium); white-space: nowrap }
 #decision { margin-bottom: 1rem }
 /* One thumbnail per screenshot of the report, above the canvas or beside it when the screenshot leaves room, as on /review. */
 .strip { display: flex; gap: .5rem; overflow-x: auto; margin: 0 0 .75rem; padding: .15rem }
-.strip button { position: relative; flex: none; padding: .2rem; width: 6.5rem; height: 5rem; display: grid; place-items: center; background: var(--bg) }
-.strip button[aria-current="true"] { border: 2px solid var(--accent); box-shadow: 0 0 0 1px var(--accent) }
+.strip button { position: relative; flex: none; padding: .2rem; width: 6.5rem; height: 5rem; display: grid; place-items: center; border: 1px solid var(--divider); border-radius: var(--shape-small); background: var(--filled-field); color: inherit; font: inherit; cursor: pointer }
+.strip button[aria-current="true"] { border: 2px solid var(--primary); box-shadow: 0 0 0 1px var(--primary) }
 .strip img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: .2rem; border: 0 }
-.strip .missing { font-size: .75rem; color: var(--muted); line-height: 1.2; text-align: center }
-.strip .count { position: absolute; right: .2rem; bottom: .2rem; font-size: .72rem; font-weight: 650; line-height: 1.4; padding: 0 .35rem; border-radius: 1rem; background: #293fa6; color: white }
+.strip .missing { font-size: 12px; color: var(--text-medium); line-height: 1.2; text-align: center }
+.strip .count { position: absolute; right: .2rem; bottom: .2rem; min-width: 18px; padding: 0 5px; border: 1.5px solid #0b0d12; border-radius: 10px; background: var(--red-600); color: #0b0d12; font: 700 11px/15px var(--font-sans); letter-spacing: 0; text-align: center }
 #shot-route { margin: 0 0 .5rem }
-#comments li.elsewhere { color: var(--muted) }
+#comments li.elsewhere { color: var(--text-medium) }
 /* Portrait screenshots: the strip is a column to the left of the canvas, so the canvas keeps its height. */
 .shots.side { display: flex; align-items: flex-start; gap: .75rem }
 .shots.side .strip { flex-direction: column; flex: none; overflow-x: hidden; overflow-y: auto; max-height: 85svh; margin: 0; justify-content: flex-start }
@@ -63,49 +62,49 @@ header,.bar { justify-content: space-between }
 @media (max-width: 800px) { .grid { grid-template-columns: 1fr } #list button { grid-template-columns: 3.5rem minmax(0,1fr) } #list .meta { grid-column: 2 } }
 </style>
 </head>
-<body>
+<body class="q-text q-text--md q-text--primary">
 <main>
   <header>
-    <h1 id="heading"></h1>
+    <h1 id="heading" class="q-title q-title--lg q-weight--medium"></h1>
     <div class="actions">
-      <button id="signin" type="button" class="primary" hidden></button>
-      <button id="signout" type="button" hidden></button>
+      <button id="signin" type="button" class="q-btn q-btn--solid q-btn--theme q-state q-on-fill q-focusable" hidden></button>
+      <button id="signout" type="button" class="q-btn q-btn--outline q-state q-focusable" hidden></button>
     </div>
   </header>
-  <p id="status" role="status" aria-live="polite"></p>
+  <p id="status" class="q-text q-text--sm" role="status" aria-live="polite"></p>
 
   <section id="list-view" hidden>
     <div class="bar">
       <div class="actions">
-        <label><span id="product-label"></span> <select id="product"></select></label>
-        <label><span id="filter-label"></span> <select id="filter"></select></label>
+        <label><span id="product-label"></span> <span class="select"><select id="product" class="q-select q-select--outline q-focusable"></select><svg viewBox="0 -960 960 960" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M480-357.85 253.85-584l32.61-32.61L480-423.08l193.54-193.53L706.15-584 480-357.85Z"/></svg></span></label>
+        <label><span id="filter-label"></span> <span class="select"><select id="filter" class="q-select q-select--outline q-focusable"></select><svg viewBox="0 -960 960 960" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M480-357.85 253.85-584l32.61-32.61L480-423.08l193.54-193.53L706.15-584 480-357.85Z"/></svg></span></label>
       </div>
-      <button id="refresh" type="button"></button>
+      <button id="refresh" type="button" class="q-btn q-btn--outline q-state q-focusable"></button>
     </div>
     <ul id="list"></ul>
   </section>
 
   <section id="entry-view" hidden>
     <div class="bar">
-      <button id="back" type="button"></button>
+      <button id="back" type="button" class="q-btn q-btn--outline q-state q-focusable"></button>
       <div class="actions" id="actions"></div>
     </div>
     <div class="grid">
-      <div class="panel" id="shot-panel">
-        <p id="shot-route" class="meta" hidden></p>
+      <div class="panel q-card" id="shot-panel">
+        <p id="shot-route" class="meta q-text q-text--sm" hidden></p>
         <div id="shots" class="shots">
           <div id="strip" class="strip" role="group" hidden></div>
           <div><div class="shot-wrap"><img id="shot" alt=""><div id="markers"></div></div>
-          <p id="no-shot" class="meta" hidden></p></div>
+          <p id="no-shot" class="meta q-text q-text--sm" hidden></p></div>
         </div>
       </div>
-      <div class="panel">
-        <h2 id="entry-title"></h2>
-        <p class="meta" id="entry-meta"></p>
-        <p id="decision" class="meta"></p>
+      <div class="panel q-card">
+        <h2 id="entry-title" class="q-title q-title--sm q-weight--medium"></h2>
+        <p class="meta q-text q-text--sm" id="entry-meta"></p>
+        <p id="decision" class="meta q-text q-text--sm"></p>
         <p id="message"></p>
         <ol id="comments"></ol>
-        <table id="details"></table>
+        <table id="details" class="q-text q-text--sm"></table>
       </div>
     </div>
   </section>
@@ -243,10 +242,10 @@ async function loadList() {
     const list = byId("list");
     list.replaceChildren(...entries.map((entry) => {
       const item = el("li");
-      const b = el("button");
+      const b = el("button", undefined, "q-card q-state q-focusable");
       b.type = "button";
       b.append(el("span", String(entry.number), "num"), el("span", entry.title, "title"));
-      const meta = el("span", (product ? "" : entry.product + " · ") + (entry.sender ? "@" + entry.sender : COPY.anonymous) + " · " + when(entry.created_at) + (entry.screenshots > 1 ? " · " + COPY.screenshotCount(entry.screenshots) : "") + (entry.comments ? " · " + COPY.comments(entry.comments) : ""), "meta");
+      const meta = el("span", (product ? "" : entry.product + " · ") + (entry.sender ? "@" + entry.sender : COPY.anonymous) + " · " + when(entry.created_at) + (entry.screenshots > 1 ? " · " + COPY.screenshotCount(entry.screenshots) : "") + (entry.comments ? " · " + COPY.comments(entry.comments) : ""), "meta q-text q-text--sm");
       if (entry.status !== "new") meta.prepend(el("span", COPY.statuses[entry.status], "badge"), " ");
       b.append(meta);
       b.onclick = () => openEntry(entry.id);
@@ -284,7 +283,7 @@ function placeMarkers(pins) {
 }
 
 function actionButton(text, action, primary) {
-  const b = el("button", text, primary ? "primary" : undefined);
+  const b = el("button", text, primary ? "q-btn q-btn--solid q-btn--theme q-state q-on-fill q-focusable" : "q-btn q-btn--outline q-state q-focusable");
   b.type = "button";
   b.onclick = action;
   return b;
@@ -375,7 +374,7 @@ function renderShot() {
   strip.setAttribute("aria-label", COPY.screenshots);
   strip.replaceChildren(...(strip.hidden ? [] : shots.map((info, index) => {
     const count = entry.pins.filter((pin) => (pin.image ?? 0) === index).length;
-    const b = el("button");
+    const b = el("button", undefined, "q-focusable");
     b.type = "button";
     b.setAttribute("aria-current", String(index === selected));
     b.setAttribute("aria-label", COPY.screenshot(index + 1, shots.length) + (count ? ", " + COPY.comments(count) : ""));

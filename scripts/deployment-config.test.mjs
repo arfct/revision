@@ -50,7 +50,7 @@ test("manifest keeps release bindings and file paths while using only its own de
   assert.equal(healthEndpoint(output).href, `https://${manifest.hostname}/v1/health`);
 });
 
-test("every product Artifact deploys files on GitHub or holds in the inbox, then posts to Slack", () => {
+test("every product Artifact deploys files developers' reports on GitHub, holds everyone else's in the inbox, and posts both to Slack", () => {
   const { vars } = readConfig({ config: templatePath });
   for (const [id, product] of Object.entries(vars.PRODUCTS)) {
     // An older `destination` string would switch the organization's list off.
@@ -59,8 +59,8 @@ test("every product Artifact deploys files on GitHub or holds in the inbox, then
     const list = product.destinations ?? vars.ORG_DEFAULTS[owner]?.destinations;
     for (const audience of ["developer", "user"]) {
       const taken = (list ?? []).filter((d) => d.audience === undefined || d.audience === audience);
-      // menagerie's repo is public, so only its developers file there on arrival.
-      assert.equal(taken[0]?.adapter, id === "menagerie" && audience === "user" ? "inbox" : "github", `${id} ${audience}`);
+      assert.equal(taken[0]?.adapter, audience === "user" ? "inbox" : "github", `${id} ${audience}`);
+      assert.ok(audience === "developer" || !taken.some((d) => d.adapter === "github"), `${id} ${audience}`);
       assert.ok(taken.slice(1).some((d) => d.adapter === "slack" && d.secret === "FEEDBACK_SLACK"), `${id} ${audience}`);
     }
   }

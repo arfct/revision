@@ -35,7 +35,7 @@ const desktopPins = [
   [0.672, 0.4, "Blocked since when? Show the date."],
 ];
 const page = await sheet("sheet-desktop.png", { width: 1280, height: 800 }, desktopPins);
-await page.locator("feedback-widget").getByRole("button", { name: "Save review" }).click();
+await page.locator("feedback-widget").getByRole("button", { name: "Send", exact: true }).click();
 await page.waitForTimeout(2500);
 await page.screenshot({ path: path.join(out, "sheet-desktop-sent.png") });
 console.log("after send:", page.url());

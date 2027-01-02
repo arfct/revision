@@ -132,16 +132,15 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 h2 { margin: 0; font-size: 17px; font-weight: 600; }
 button { box-sizing: border-box; min-height: 44px; font: inherit; color: inherit; background: none; border: 1px solid var(--fb-line); border-radius: 8px; padding: 6px 12px; cursor: pointer; touch-action: manipulation; }
 button:focus-visible, textarea:focus-visible, canvas:focus-visible { outline: 2px solid var(--fb-fg); outline-offset: 2px; }
-button[aria-pressed="true"], button[aria-expanded="true"] { background: var(--fb-note); color: var(--fb-note-edge); border-color: var(--fb-note-edge); }
+button[aria-pressed="true"], button[aria-expanded="true"] { background: var(--fb-line); }
 button:disabled { opacity: 0.4; cursor: default; }
-.close { min-width: 44px; padding: 0; border: none; font-size: 22px; line-height: 1; }
+.close { min-width: 44px; margin-right: -14px; padding: 0; border: none; font-size: 22px; line-height: 1; }
 .stage { position: relative; border: 1px solid var(--fb-line); border-radius: 8px; overflow: hidden; background: var(--fb-line); }
 .frame { position: relative; margin: auto; }
 .frame canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .stage .empty { display: grid; place-items: center; gap: 8px; padding: 24px; color: var(--fb-muted); }
-.hint { margin: 0; color: var(--fb-muted); font-size: 14px; }
 .tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.draw-tools { display: contents; }
+.draw-tools { display: flex; flex-basis: 100%; gap: 6px; }
 textarea { box-sizing: border-box; width: 100%; height: 88px; resize: none; font: inherit; color: inherit; background: transparent;
   border: 1px solid var(--fb-line); border-radius: 8px; padding: 8px 10px; }
 .composer { display: grid; gap: 8px; }
@@ -155,7 +154,8 @@ textarea { box-sizing: border-box; width: 100%; height: 88px; resize: none; font
 .num { flex: none; display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; box-sizing: border-box; border: 1.5px solid var(--fb-note-edge); background: var(--fb-note); color: var(--fb-note-edge); font-weight: 700; font-size: 13px; }
 .num.area { border-radius: 3px; }
 .note-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.note-list button { font-size: 13px; }
+.note-list button { padding: 0; border: 0; color: var(--fb-muted); font-size: 13px; }
+.note-list button:hover { color: var(--fb-fg); text-decoration: underline; text-underline-offset: 2px; }
 .marks { position: absolute; inset: 0; pointer-events: none; }
 /* Ink, accent, ink: the accent line keeps an ink edge on both sides, so it reads on any screenshot. */
 .region { position: absolute; box-sizing: border-box; border: 3px solid var(--fb-note); background: color-mix(in srgb, var(--fb-note) 10%, transparent); box-shadow: 0 0 0 1.5px var(--fb-note-edge), inset 0 0 0 1.5px var(--fb-note-edge); }
@@ -166,10 +166,12 @@ textarea { box-sizing: border-box; width: 100%; height: 88px; resize: none; font
 .mark.area span { border-radius: 3px; }
 /* The comment being edited: a second accent band and ink edge round the marker. */
 .mark.active span { box-shadow: 0 0 0 3px var(--fb-note), 0 0 0 5px var(--fb-note-edge), 0 1px 4px 5px rgb(0 0 0 / 0.4); }
-.sender { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--fb-muted); font-size: 13px; }
-.sender button { font-size: 13px; }
-.policy { margin: 0; color: var(--fb-muted); font-size: 13px; }
-.policy a { color: inherit; text-underline-offset: 2px; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 0 16px; flex-wrap: wrap; margin-top: -8px; color: var(--fb-muted); font-size: 13px; }
+.sender { display: flex; align-items: center; gap: 12px; }
+.foot button, .foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; color: inherit; font-size: 13px; text-decoration: none; }
+.foot button:hover, .foot a:hover { color: var(--fb-fg); text-decoration: underline; text-underline-offset: 2px; }
+.foot a:focus-visible { outline: 2px solid var(--fb-fg); outline-offset: 2px; }
+.policy { margin-left: auto; }
 .primary { background: var(--fb-note); color: var(--fb-note-edge); border-color: var(--fb-note-edge); padding: 10px; font-weight: 600; }
 /* Long-pressing Send opens its menu above the button. */
 .send { position: relative; display: grid; }
@@ -198,7 +200,7 @@ textarea { box-sizing: border-box; width: 100%; height: 88px; resize: none; font
   .surface .stage { height: 58dvh; transition: height 0.15s; }
   /* While a comment is open, the screenshot shrinks so the editor below it stays above the keyboard. */
   .surface.editing .stage { height: 34dvh; }
-  .surface.editing .hint, .surface.editing .tools { display: none; }
+  .surface.editing .tools { display: none; }
   .surface .frame { width: min(calc(100cqw - 16px), calc((100cqh - 16px) * var(--frame-ratio))); }
   .surface .panel { overflow: visible; }
 }
@@ -210,7 +212,7 @@ const TEMPLATE = `
   <form method="dialog" novalidate>
     <div class="compose">
       <header>
-        <h2 id="fb-title">Page review</h2>
+        <h2 id="fb-title">Feedback</h2>
         <button type="button" class="close" data-action="close" aria-label="Close">×</button>
       </header>
       <div class="stage">
@@ -224,14 +226,13 @@ const TEMPLATE = `
         </div>
       </div>
       <div class="panel">
-        <p class="hint" id="fb-hint"></p>
         <div class="tools" role="toolbar" aria-label="Screenshot tools">
           <button type="button" data-tool="comment" aria-pressed="true">Comment</button>
           <button type="button" data-action="draw" aria-expanded="false" aria-controls="fb-draw">Draw</button>
           <span class="draw-tools" id="fb-draw" hidden>
             <button type="button" data-tool="pen" aria-pressed="false">Pen</button>
             <button type="button" data-tool="box" aria-pressed="false">Box</button>
-            <button type="button" data-tool="redact" aria-pressed="false">Redact</button>
+            <button type="button" data-tool="redact" aria-pressed="false" title="Hides that part of the image">Redact</button>
             <button type="button" data-action="undo" disabled>Undo</button>
           </span>
         </div>
@@ -250,10 +251,12 @@ const TEMPLATE = `
             <button type="button" role="menuitem" data-action="send"></button>
             <button type="button" role="menuitem" data-action="send-assign"></button>
           </div>
-          <button type="submit" class="primary">Save review</button>
+          <button type="submit" class="primary">Send</button>
         </div>
-        <div class="sender"></div>
-        <p class="policy" hidden>Handled by Revision. <a target="_blank" rel="noopener">Privacy policy</a></p>
+        <div class="foot">
+          <div class="sender"></div>
+          <a class="policy" target="_blank" rel="noopener" hidden>Revision privacy</a>
+        </div>
       </div>
     </div>
     <div class="done" hidden>
@@ -394,7 +397,7 @@ class FeedbackWidget extends HTMLElement {
     if (!this.#relay) this.#status(this.#local ? "Set the relay to your local feedback server’s loopback URL." : "Set the widget’s relay attribute to the feedback server’s URL.");
     this.#renderSender();
     this.#$(".policy").hidden = !this.#privacy;
-    if (this.#privacy) this.#$(".policy a").href = this.#privacy;
+    if (this.#privacy) this.#$(".policy").href = this.#privacy;
     this.dataset.feedbackPageTheme = pageTheme();
     dialog.showModal();
     this.#redraw();
@@ -410,7 +413,7 @@ class FeedbackWidget extends HTMLElement {
     this.#$("dialog").close();
   }
 
-  get #sendLabel() { return this.#review ? "Save review" : "Send"; }
+  get #sendLabel() { return "Send"; }
 
   #openMenu() {
     if (!this.#canAssign || this.#sending) return;
@@ -503,7 +506,7 @@ class FeedbackWidget extends HTMLElement {
     const image = this.#image;
     const canvas = this.#$("canvas");
     this.#$(".empty").hidden = Boolean(image);
-    for (const selector of [".frame", ".tools", ".hint"]) this.#$(selector).hidden = !image;
+    for (const selector of [".frame", ".tools"]) this.#$(selector).hidden = !image;
     if (image) {
       canvas.width = image.width;
       canvas.height = image.height;
@@ -511,8 +514,7 @@ class FeedbackWidget extends HTMLElement {
     const dialog = this.#$("dialog");
     dialog.classList.toggle("surface", Boolean(image));
     if (image) dialog.style.setProperty("--frame-ratio", String(image.width / image.height));
-    this.#$("#fb-title").textContent = this.#review ? "Page review" : "Send feedback";
-    this.#$("#fb-message").placeholder = image ? "Anything about the whole screen?" : "What happened?";
+    this.#$("#fb-message").placeholder = image ? "Write here, or pick a spot on the screenshot" : "What happened?";
     canvas.setAttribute("aria-label", "Screenshot. Tap or click a spot to comment on it, or drag across an area. With the keyboard, move with the arrow keys and press Enter to comment.");
     this.#renderNotes();
     this.#selectTool(this.#review ? "comment" : "pen");
@@ -659,9 +661,6 @@ class FeedbackWidget extends HTMLElement {
     const drawing = tool !== "comment";
     this.#$("#fb-draw").hidden = !drawing;
     this.#$('[data-action="draw"]').setAttribute("aria-expanded", String(drawing));
-    this.#$("#fb-hint").textContent = drawing
-      ? "Drag on the screenshot to draw. Redactions hide that part of the image. Choose Comment to go back."
-      : "Comment on the whole screen, or tap a spot or drag across an area to pin your comment.";
     for (const b of this.#shadow.querySelectorAll("[data-tool]")) b.setAttribute("aria-pressed", String(b.getAttribute("data-tool") === tool));
     this.#redraw();
   }
@@ -803,7 +802,7 @@ class FeedbackWidget extends HTMLElement {
     const input = this.#$("#fb-message");
     input.maxLength = 5000;
     input.value = this.#wholeMessage;
-    input.placeholder = this.#image ? "Anything about the whole screen?" : "What happened?";
+    input.placeholder = this.#image ? "Write here, or pick a spot on the screenshot" : "What happened?";
     this.#$("dialog").classList.remove("editing");
     this.#renderNotes();
     this.#redraw();
@@ -1157,17 +1156,16 @@ class FeedbackWidget extends HTMLElement {
   }
 
   #renderSender() {
+    this.#$(".compose .primary").title = this.#canAssign ? "Hold to assign" : "";
     const row = this.#$(".sender");
     row.hidden = this.#local || !this.#relay || (!this.#offersSignIn && !storage.get(this.#tokenKey));
     if (row.hidden) return;
     const login = storage.get(this.#loginKey);
     if (storage.get(this.#tokenKey)) {
       row.innerHTML = `<span></span><button type="button" data-action="sign-out">Sign out</button>`;
-      const who = login ? `Sending as @${login}` : "Signed in with GitHub";
-      row.querySelector("span").textContent = this.#canAssign ? `${who}. Hold ${this.#sendLabel} to assign it.` : who;
+      row.querySelector("span").textContent = login ? `@${login}` : "Signed in";
     } else {
-      row.innerHTML = `<span></span><button type="button" data-action="sign-in">Sign in with GitHub</button>`;
-      row.querySelector("span").textContent = "Replies reach you through GitHub only when you're signed in.";
+      row.innerHTML = `<button type="button" data-action="sign-in">Sign in with GitHub</button>`;
     }
   }
 

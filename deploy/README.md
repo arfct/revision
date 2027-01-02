@@ -2,10 +2,10 @@
 
 Two setups are common:
 
-- **Artifact's hosted relay** (`wrangler.jsonc` in this repo) files a report as a GitHub issue as soon as it arrives, except that reports to `menagerie` from people who can't push to its repo wait in the inbox. Its products open on review mode (pins); `ORG_DEFAULTS.<owner>.reviewMode: "markup"` is the opt-in for the classic drawing sheet.
+- **Artifact's hosted relay** (`wrangler.jsonc` in this repo) files a report from someone who can push to the product's repo as a GitHub issue as soon as it arrives; everyone else's reports wait in the inbox. Its products open on review mode (pins); `ORG_DEFAULTS.<owner>.reviewMode: "markup"` is the opt-in for the classic drawing sheet.
 - **Local**: `npm run review:local` keeps pin reviews on disk and promotes a thread with **Create GitHub issue** when started with `--github OWNER/REPO`. It needs no deployment; see the [README](../README.md#run-locally).
 
-This guide deploys the hosted relay. Its standard capture sheet files reports directly to GitHub. To retain comments and screenshots on the Worker before filing, enable the optional persistent workspace for the product and load the workspace element in the app. [Workspace setup and privacy](../README.md#host-a-workspace-on-cloudflare)
+This guide deploys the hosted relay. Its standard capture sheet files reports directly to GitHub unless the product's destinations send them elsewhere. To retain comments and screenshots on the Worker before filing, enable the optional persistent workspace for the product and load the workspace element in the app. [Workspace setup and privacy](../README.md#host-a-workspace-on-cloudflare)
 
 Run these Bash commands from a checkout of the revision release or PR commit you intend to deploy. An application repository can keep its own deployment manifest and invoke these commands in a second checkout pinned to that commit. One relay can serve several registered repositories.
 

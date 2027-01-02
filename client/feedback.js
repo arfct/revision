@@ -133,30 +133,32 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 h2 { margin: 0; font-size: 17px; font-weight: 600; }
 button { box-sizing: border-box; min-height: 44px; font: inherit; color: inherit; background: none; border: 1px solid var(--fb-line); border-radius: 8px; padding: 6px 12px; cursor: pointer; touch-action: manipulation; }
 button:focus-visible, textarea:focus-visible, canvas:focus-visible { outline: 2px solid var(--fb-fg); outline-offset: 2px; }
-button[aria-pressed="true"], button[aria-expanded="true"] { background: var(--fb-line); }
+.icon { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; }
+.icon svg { pointer-events: none; }
+.icon:hover:not(:disabled) { background: color-mix(in srgb, var(--fb-fg) 12%, transparent); }
+.icon[aria-pressed="true"], .icon[aria-pressed="true"]:hover { background: var(--fb-fg); color: var(--fb-bg); }
 button:disabled { opacity: 0.4; cursor: default; }
-.close { min-width: 44px; margin-right: -14px; padding: 0; border: none; font-size: 22px; line-height: 1; }
+.close { margin-right: -11px; }
 .stage { position: relative; border: 1px solid var(--fb-line); border-radius: 8px; overflow: hidden; background: var(--fb-line); }
 .frame { position: relative; margin: auto; }
 .frame canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .stage .empty { display: grid; place-items: center; gap: 8px; padding: 24px; color: var(--fb-muted); }
-.tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.draw-tools { display: flex; flex-basis: 100%; gap: 6px; }
+.tools { display: flex; gap: 4px; }
+.tools [data-action="undo"] { margin-left: auto; margin-right: -11px; }
 textarea { box-sizing: border-box; width: 100%; height: 88px; resize: none; font: inherit; color: inherit; background: transparent;
   border: 1px solid var(--fb-line); border-radius: 8px; padding: 8px 10px; }
 .composer { display: grid; gap: 8px; }
 .note-editor { display: grid; gap: 8px; padding: 10px; margin: 5px; border: 1.5px solid var(--fb-note-edge); border-radius: 6px; box-shadow: 0 0 0 3px var(--fb-note), 0 0 0 4.5px var(--fb-note-edge); }
 .note-editor label { font-weight: 600; }
 .note-editor textarea { height: 72px; }
-.editor-actions { display: flex; gap: 8px; }
+.editor-actions { display: flex; justify-content: flex-end; gap: 4px; }
 .note-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .note-list li { display: flex; align-items: center; gap: 8px; }
 .note-list li.active { font-weight: 600; }
 .num { flex: none; display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; box-sizing: border-box; border: 1.5px solid var(--fb-note-edge); background: var(--fb-note); color: var(--fb-note-edge); font-weight: 700; font-size: 13px; }
 .num.area { border-radius: 3px; }
 .note-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.note-list button { padding: 0; border: 0; color: var(--fb-muted); font-size: 13px; }
-.note-list button:hover { color: var(--fb-fg); text-decoration: underline; text-underline-offset: 2px; }
+.note-list .icon { margin-right: -11px; color: var(--fb-muted); }
 .marks { position: absolute; inset: 0; pointer-events: none; }
 /* Ink, accent, ink: the accent line keeps an ink edge on both sides, so it reads on any screenshot. */
 .region { position: absolute; box-sizing: border-box; border: 3px solid var(--fb-note); background: color-mix(in srgb, var(--fb-note) 10%, transparent); box-shadow: 0 0 0 1.5px var(--fb-note-edge), inset 0 0 0 1.5px var(--fb-note-edge); }
@@ -208,13 +210,28 @@ textarea { box-sizing: border-box; width: 100%; height: 88px; resize: none; font
 [hidden] { display: none !important; }
 `;
 
+// Material Symbols Rounded, weight 400 (Google, Apache 2.0). Inline, because a page's policy may refuse a web font.
+const ICONS = {
+  close: "M480-438 270-228q-9 9-21 9t-21-9q-9-9-9-21t9-21l210-210-210-210q-9-9-9-21t9-21q9-9 21-9t21 9l210 210 210-210q9-9 21-9t21 9q9 9 9 21t-9 21L522-480l210 210q9 9 9 21t-9 21q-9 9-21 9t-21-9L480-438Z",
+  comment: "M450-530v100q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63 8.5-8.62 8.5-21.37v-100h100q12.75 0 21.38-8.68 8.62-8.67 8.62-21.5 0-12.82-8.62-21.32-8.63-8.5-21.38-8.5H510v-100q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v100H350q-12.75 0-21.37 8.68-8.63 8.67-8.63 21.5 0 12.82 8.63 21.32 8.62 8.5 21.37 8.5h100ZM240-240 131-131q-14 14-32.5 6.34Q80-132.31 80-152v-668q0-24 18-42t42-18h680q24 0 42 18t18 42v520q0 24-18 42t-42 18H240Zm-26-60h606v-520H140v600l74-80Zm-74 0v-520 520Z",
+  pen: "M190-120q-13 0-21.5-8.5T160-150v-73q0-12 5-23.5t13-19.5l553-553q11-11 22.5-16t24.5-5q12 0 23.5 5t22.5 16l35 35q11 10 16 21.5t5 24.5q0 12-5 24t-16 23L306-138q-8 8-19.5 13t-23.5 5h-73Zm30-60h44l446-446-22-22-22-22-446 446v44Zm601-557-44-44 44 44Zm-133 89-22-22 44 44-22-22ZM560-120q78 0 139-36.5T760-260q0-36-24-66t-74-52q-11-5-23.5-4T619-370q-7 11-4.5 24t13.5 18q33 15 52.5 32.5T700-260q0 32-40.5 56T560-180q-12 0-21 8.5t-9 21.5q0 12 9 21t21 9ZM370-719q0 20-19 35t-85 39q-94 34-120 62t-26 63q0 38 27 61t60 35q12 5 23-.5t15-17.5q4-12-1-22.5T227-480q-23-9-35-19t-12-21q0-16 21.5-30.5T290-590q83-31 111.5-59.5T430-719q0-56-41-88.5T280-840q-42 0-76 14.5T153-789q-8 9-7.5 21t11.5 20q10 8 22.5 6.5T200-751q15-15 34-22t46-7q46 0 68 18t22 43Z",
+  box: "M140-160q-24.75 0-42.37-17.63Q80-195.25 80-220v-520q0-24.75 17.63-42.38Q115.25-800 140-800h680q24.75 0 42.38 17.62Q880-764.75 880-740v520q0 24.75-17.62 42.37Q844.75-160 820-160H140Zm0-60h680v-520H140v520Zm0 0v-520 520Z",
+  redact: "M600-620q29 29 42.5 71.5T647-464q0 13-8.5 21.5T617-434q-13 0-21.5-8.5T587-464q11-34 2.5-64.5T559-580q-21-22-52-30t-64 3q-13 0-21.5-8.5T413-637q0-13 8.5-21.5T443-667q42-9 85 4.5t72 42.5ZM490-740q-32 0-64 3t-63 13q-12 4-24-1t-17-16q-5-11 0-22.5t16-15.5q35-11 72-16t75-5q137 0 249.5 75.5T907-526q3 6 5 12.5t2 13.5q0 7-1.5 13.5T908-474q-23 49-55 90.5T779-307q-9 8-20 5.5T741-313q-7-9-5.5-20t10.5-19q36-30 65-66.5t46-81.5q-49-109-148-174.5T490-740Zm-10 540q-136 0-247.5-76T55-472q-4-7-5.5-13.5T48-500q0-8 2-14.5t5-13.5q24-48 55.5-90.5T182-696L77-801q-9-9-8.5-21t8.5-21q9-9 21.5-9t21.5 9l716 716q8 8 8 19.5T836-87q-8 10-20.5 10T794-86L648-229q-41 15-83 22t-85 7ZM223-654q-41 29-72 68t-49 86q52 112 156.5 176T488-260q29 0 58-1.5t55-14.5l-64-64q-14 6-28.5 8t-28.5 2q-71 0-120.5-49.5T310-500q0-14 2.5-28.5T320-557l-97-97Zm305 142Zm-116 58Z",
+  undo: "M289-200q-13 0-21.5-8.5T259-230q0-13 8.5-21.5T289-260h280q70 0 120.5-46.5T740-422q0-69-50.5-115.5T569-584H274l93 93q9 9 9 21t-9 21q-9 9-21 9t-21-9L181-593q-5-5-7-10t-2-11q0-6 2-11t7-10l144-144q9-9 21-9t21 9q9 9 9 21t-9 21l-93 93h294q95 0 163.5 64T800-422q0 94-68.5 158T568-200H289Z",
+  edit: "M180-180h44l472-471-44-44-472 471v44Zm-30 60q-13 0-21.5-8.5T120-150v-73q0-12 5-23.5t13-19.5l557-556q8-8 19-12.5t23-4.5q11 0 22 4.5t20 12.5l44 44q9 9 13 20t4 22q0 11-4.5 22.5T823-694L266-138q-8 8-19.5 13t-23.5 5h-73Zm629-617-41-41 41 41Zm-105 64-22-22 44 44-22-22Z",
+  remove: "M261-120q-24.75 0-42.37-17.63Q201-155.25 201-180v-570h-11q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h158q0-13 8.63-21.5 8.62-8.5 21.37-8.5h204q12.75 0 21.38 8.62Q612-822.75 612-810h158q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-11v570q0 24.75-17.62 42.37Q723.75-120 699-120H261Zm438-630H261v570h438v-570ZM418.5-274.63q8.5-8.62 8.5-21.37v-339q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v339q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63Zm166 0q8.5-8.62 8.5-21.37v-339q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v339q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63ZM261-750v570-570Z",
+  save: "m378-332 363-363q9-9 21.5-9t21.5 9q9 9 9 21.5t-9 21.5L399-267q-9 9-21 9t-21-9L175-449q-9-9-8.5-21.5T176-492q9-9 21.5-9t21.5 9l159 160Z",
+};
+/** @param {keyof typeof ICONS} name */
+const icon = (name) => `<svg viewBox="0 -960 960 960" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+
 const TEMPLATE = `
 <dialog aria-labelledby="fb-title">
   <form method="dialog" novalidate>
     <div class="compose">
       <header>
         <h2 id="fb-title">Feedback</h2>
-        <button type="button" class="close" data-action="close" aria-label="Close">×</button>
+        <button type="button" class="icon close" data-action="close" title="Close" aria-label="Close">${icon("close")}</button>
       </header>
       <div class="stage">
         <div class="frame">
@@ -228,21 +245,18 @@ const TEMPLATE = `
       </div>
       <div class="panel">
         <div class="tools" role="toolbar" aria-label="Screenshot tools">
-          <button type="button" data-tool="comment" aria-pressed="true">Comment</button>
-          <button type="button" data-action="draw" aria-expanded="false" aria-controls="fb-draw">Draw</button>
-          <span class="draw-tools" id="fb-draw" hidden>
-            <button type="button" data-tool="pen" aria-pressed="false">Pen</button>
-            <button type="button" data-tool="box" aria-pressed="false">Box</button>
-            <button type="button" data-tool="redact" aria-pressed="false" title="Hide part of the screenshot">Redact</button>
-            <button type="button" data-action="undo" disabled>Undo</button>
-          </span>
+          <button type="button" class="icon" data-tool="comment" aria-pressed="true" title="Comment" aria-label="Comment">${icon("comment")}</button>
+          <button type="button" class="icon" data-tool="pen" aria-pressed="false" title="Draw" aria-label="Draw">${icon("pen")}</button>
+          <button type="button" class="icon" data-tool="box" aria-pressed="false" title="Box" aria-label="Box">${icon("box")}</button>
+          <button type="button" class="icon" data-tool="redact" aria-pressed="false" title="Redact: hide part of the screenshot" aria-label="Redact">${icon("redact")}</button>
+          <button type="button" class="icon" data-action="undo" title="Undo" aria-label="Undo" disabled>${icon("undo")}</button>
         </div>
         <div class="composer">
           <label for="fb-message" class="visually-hidden">Message about the whole screen</label>
           <textarea id="fb-message" placeholder="What happened?" maxlength="5000" enterkeyhint="done"></textarea>
           <div class="editor-actions" hidden>
-            <button type="button" data-action="save-note">Save</button>
-            <button type="button" data-action="remove-note">Remove</button>
+            <button type="button" class="icon" data-action="remove-note" title="Remove" aria-label="Remove">${icon("remove")}</button>
+            <button type="button" class="icon" data-action="save-note" title="Save" aria-label="Save">${icon("save")}</button>
           </div>
         </div>
         <ol class="note-list" aria-label="Comments on the screenshot" hidden></ol>
@@ -263,7 +277,7 @@ const TEMPLATE = `
     <div class="done" hidden>
       <header>
         <p class="done-text">Sent.</p>
-        <button type="button" class="close" data-action="close" aria-label="Close">×</button>
+        <button type="button" class="icon close" data-action="close" title="Close" aria-label="Close">${icon("close")}</button>
       </header>
       <a class="issue-link" target="_blank" rel="noopener" hidden></a>
       <a class="review-link" target="_blank" rel="noopener" hidden>Open screenshot review</a>
@@ -545,7 +559,6 @@ class FeedbackWidget extends HTMLElement {
       if (target.dataset.note !== undefined) this.#edit(Number(target.dataset.note));
       const action = target.dataset.action;
       if (action === "close") this.close();
-      if (action === "draw") this.#selectTool(this.#tool === "comment" ? "pen" : "comment");
       if (action === "save-note" && this.#commitEditor()) this.#focusCanvas();
       if (action === "remove-note") this.#removeEditing();
       if (action === "undo") this.#undo();
@@ -655,13 +668,10 @@ class FeedbackWidget extends HTMLElement {
     });
   }
 
-  /** Comment is the default tool; Draw holds the pen, box and redaction. @param {Tool} tool */
+  /** @param {Tool} tool */
   #selectTool(tool) {
     if (tool !== "comment" && !this.#commitEditor()) return;
     this.#tool = tool;
-    const drawing = tool !== "comment";
-    this.#$("#fb-draw").hidden = !drawing;
-    this.#$('[data-action="draw"]').setAttribute("aria-expanded", String(drawing));
     for (const b of this.#shadow.querySelectorAll("[data-tool]")) b.setAttribute("aria-pressed", String(b.getAttribute("data-tool") === tool));
     this.#redraw();
   }
@@ -853,7 +863,9 @@ class FeedbackWidget extends HTMLElement {
       const edit = document.createElement("button");
       edit.type = "button";
       edit.dataset.note = String(index);
-      edit.textContent = "Edit";
+      edit.className = "icon";
+      edit.title = "Edit";
+      edit.innerHTML = icon("edit");
       edit.setAttribute("aria-label", `Edit ${kind.toLowerCase()} ${number}`);
       for (const child of [badge, text, edit]) item.appendChild(child);
       list.append(item);

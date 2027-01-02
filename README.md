@@ -45,7 +45,7 @@ With a screenshot, the sheet opens on the comment tool:
 - **Tap or click** a spot to place a numbered dot and write its comment. **Drag** across an area to comment on that region instead. Enter saves; Shift+Enter starts a new line; Escape discards a comment you just placed.
 - **Tap a dot, badge or region** to revise its comment or **Remove** it. The rest renumber. An empty comment is dropped when its editor closes.
 - The editor starts with a whole-screen message. Placing a point or region moves the draft text to that location. **Save** keeps the pin in the report. You can then add another pin or a separate whole-screen message before **Send** sends the report.
-- **Draw** holds Pen, Box and Redact. Drawings and redactions are burned into the uploaded screenshot; comments are sent as data (up to 20, 3,000 characters in total) and appear in the issue and the viewer.
+- **Draw**, **Box** and **Redact** mark up the screenshot. Drawings and redactions are burned into the uploaded screenshot; comments are sent as data (up to 20, 3,000 characters in total) and appear in the issue and the viewer.
 - Keyboard: focus the screenshot, move the cursor with the arrow keys (Shift for bigger steps) and press Enter to comment there. The list of comments has an **Edit** button for each.
 
 On narrow screens the sheet fills the viewport with the screenshot above the panel, and the screenshot shrinks while a comment is open so the editor stays above the on-screen keyboard.

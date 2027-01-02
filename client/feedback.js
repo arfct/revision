@@ -34,6 +34,7 @@ import { pageBackground, pageTheme } from "./page-theme.js";
 // itself passes `checkJs` with `strict`, so copying it into a TS app is clean.
 
 // Every string the widget's inbox sent state shows. Replace the copy here, in one edit.
+const PIN_PROMPT = `Write here, or ${globalThis.matchMedia?.("(pointer: coarse)").matches ? "tap" : "click"} the screenshot to pin a comment`;
 const INBOX_COPY = {
   label: "Feedback sent",
   /** @param {number} number @param {boolean} signedIn */
@@ -232,7 +233,7 @@ const TEMPLATE = `
           <span class="draw-tools" id="fb-draw" hidden>
             <button type="button" data-tool="pen" aria-pressed="false">Pen</button>
             <button type="button" data-tool="box" aria-pressed="false">Box</button>
-            <button type="button" data-tool="redact" aria-pressed="false" title="Hides that part of the image">Redact</button>
+            <button type="button" data-tool="redact" aria-pressed="false" title="Hide part of the screenshot">Redact</button>
             <button type="button" data-action="undo" disabled>Undo</button>
           </span>
         </div>
@@ -255,7 +256,7 @@ const TEMPLATE = `
         </div>
         <div class="foot">
           <div class="sender"></div>
-          <a class="policy" target="_blank" rel="noopener" hidden>Revision privacy</a>
+          <a class="policy" target="_blank" rel="noopener" hidden>Revision privacy policy</a>
         </div>
       </div>
     </div>
@@ -514,7 +515,7 @@ class FeedbackWidget extends HTMLElement {
     const dialog = this.#$("dialog");
     dialog.classList.toggle("surface", Boolean(image));
     if (image) dialog.style.setProperty("--frame-ratio", String(image.width / image.height));
-    this.#$("#fb-message").placeholder = image ? "Write here, or pick a spot on the screenshot" : "What happened?";
+    this.#$("#fb-message").placeholder = image ? PIN_PROMPT : "What happened?";
     canvas.setAttribute("aria-label", "Screenshot. Tap or click a spot to comment on it, or drag across an area. With the keyboard, move with the arrow keys and press Enter to comment.");
     this.#renderNotes();
     this.#selectTool(this.#review ? "comment" : "pen");
@@ -700,7 +701,7 @@ class FeedbackWidget extends HTMLElement {
       return;
     }
     if (this.#editing >= 0) {
-      this.#status("Save this edit or press Escape before placing another comment.");
+      this.#status("Finish this comment first.");
       return;
     }
     if (this.#notes.length >= MAX_NOTES) {
@@ -741,7 +742,7 @@ class FeedbackWidget extends HTMLElement {
     const input = this.#$("#fb-message");
     input.maxLength = MAX_NOTE_CHARS;
     input.value = note.text;
-    input.placeholder = note.w === undefined ? "What about this spot?" : "What about this area?";
+    input.placeholder = note.w === undefined ? "Comment on this spot" : "Comment on this area";
     this.#$("dialog").classList.add("editing");
     this.#status("");
     this.#renderNotes();
@@ -802,7 +803,7 @@ class FeedbackWidget extends HTMLElement {
     const input = this.#$("#fb-message");
     input.maxLength = 5000;
     input.value = this.#wholeMessage;
-    input.placeholder = this.#image ? "Write here, or pick a spot on the screenshot" : "What happened?";
+    input.placeholder = this.#image ? PIN_PROMPT : "What happened?";
     this.#$("dialog").classList.remove("editing");
     this.#renderNotes();
     this.#redraw();
@@ -1059,7 +1060,7 @@ class FeedbackWidget extends HTMLElement {
     const notes = this.#notes;
     // A message alone, comments alone, or both.
     if (!message && !notes.length) {
-      this.#status(this.#image ? "Tap the screenshot to comment, or write a message." : "Write a message first.");
+      this.#status(this.#image ? "Add a comment first." : "Write a message first.");
       this.#$("#fb-message").focus();
       return;
     }
@@ -1074,7 +1075,7 @@ class FeedbackWidget extends HTMLElement {
       if (assign) form.set("assign", "1");
       const image = await this.#flatten();
       if (!image && notes.length) {
-        this.#status("The page image could not be saved. Retry to keep the comment locations.");
+        this.#status("Screenshot not saved. Try again to keep your pins.");
         return;
       }
       if (image && (this.#review || notes.length)) {
@@ -1091,17 +1092,17 @@ class FeedbackWidget extends HTMLElement {
       const body = await res.json().catch(() => ({}));
       if (res.status === 401) {
         this.#signOut();
-        this.#status("Your GitHub sign-in expired. Sign in again, or send without it.");
+        this.#status("GitHub sign-in expired. Sign in again or send without it.");
         return;
       }
       if (!res.ok) {
-        this.#status(body.message || "The feedback wasn't sent. Try again.");
+        this.#status(body.message || "Not sent. Try again.");
         return;
       }
       this.#showDone(body);
       this.dispatchEvent(new CustomEvent("feedback-sent", { detail: body, bubbles: true }));
     } catch {
-      this.#status("The feedback wasn't sent. Check the connection and try again.");
+      this.#status("Not sent. Check your connection and try again.");
     } finally {
       this.#sending = false;
       this.#$(".compose .primary").disabled = false;
@@ -1111,7 +1112,7 @@ class FeedbackWidget extends HTMLElement {
   /** @param {{ issue?: string, number: number, title?: string, as: string, adapter?: string, review?: string, screenshot?: string, assignee?: string, assigned?: boolean }} result */
   #showDone({ issue, number, title, as, adapter, review, screenshot, assignee, assigned }) {
     this.#$("dialog").classList.remove("surface", "editing");
-    this.#$("dialog").setAttribute("aria-label", as === "inbox" ? INBOX_COPY.label : "Review saved");
+    this.#$("dialog").setAttribute("aria-label", as === "local" ? "Review saved" : INBOX_COPY.label);
     this.#$(".compose").hidden = true;
     this.#$(".done").hidden = false;
     if (as === "inbox") {
@@ -1165,7 +1166,7 @@ class FeedbackWidget extends HTMLElement {
       row.innerHTML = `<span></span><button type="button" data-action="sign-out">Sign out</button>`;
       row.querySelector("span").textContent = login ? `@${login}` : "Signed in";
     } else {
-      row.innerHTML = `<button type="button" data-action="sign-in">Sign in with GitHub</button>`;
+      row.innerHTML = `<button type="button" data-action="sign-in" title="Optional. Lets the team reply to you on GitHub.">Sign in with GitHub</button>`;
     }
   }
 
@@ -1209,7 +1210,7 @@ class FeedbackWidget extends HTMLElement {
     // The frozen frame, its comments and drawings belong together. Keep them when a popup is blocked.
     if (this.#image) {
       session.set(SIGNIN_RELAY, null);
-      this.#status("Allow pop-ups to sign in, or save this review without signing in.");
+      this.#status("Pop-up blocked. Allow pop-ups, or send without signing in.");
       return;
     }
     // Text-only drafts can resume after signing in in this tab.

@@ -35,7 +35,7 @@ Run `npm run review:local` and open [All reviews](http://127.0.0.1:5184/reviews)
 | Try | What to look for |
 | --- | --- |
 | **Try classic markup** | Draw a box or redact part of the screenshot, enter a message, and save. The drawing is baked into the saved image. |
-| **Pin this page** | Click a spot and write a comment, or drag across an area to comment on it; click a numbered comment to revise or remove it. Add anything about the whole screen in the message field, and choose **Save review**. Click the numbered pin in the saved review to reply or resolve it. Refresh, select **Show resolved points**, and reopen it. |
+| **Pin this page** | Click a spot and write a comment, or drag across an area to comment on it; click a numbered comment to revise or remove it. Add anything about the whole screen in the message field, and choose **Send**. Click the numbered pin in the saved review to reply or resolve it. Refresh, select **Show resolved points**, and reopen it. |
 | **Restart the server** | Stop and restart it with the same data directory. The review opens the same pixels, positions, replies and resolution states. |
 
 ## The capture sheet
@@ -44,7 +44,7 @@ With a screenshot, the sheet opens on the comment tool:
 
 - **Tap or click** a spot to place a numbered dot and write its comment. **Drag** across an area to comment on that region instead. Enter saves; Shift+Enter starts a new line; Escape discards a comment you just placed.
 - **Tap a dot, badge or region** to revise its comment or **Remove** it. The rest renumber. An empty comment is dropped when its editor closes.
-- The editor starts with a whole-screen message. Placing a point or region moves the draft text to that location. **Save** keeps the pin in the report. You can then add another pin or a separate whole-screen message before **Save review** sends the report.
+- The editor starts with a whole-screen message. Placing a point or region moves the draft text to that location. **Save** keeps the pin in the report. You can then add another pin or a separate whole-screen message before **Send** sends the report.
 - **Draw** holds Pen, Box and Redact. Drawings and redactions are burned into the uploaded screenshot; comments are sent as data (up to 20, 3,000 characters in total) and appear in the issue and the viewer.
 - Keyboard: focus the screenshot, move the cursor with the arrow keys (Shift for bigger steps) and press Enter to comment there. The list of comments has an **Edit** button for each.
 
@@ -153,7 +153,7 @@ An operator can keep a non-secret deployment manifest in the consuming project o
 
 `assignee` is a GitHub login and resolves the same way, with no built-in default. When it is set, a sender who is signed in and can push to the product's repo can long-press Send (right-click on a desktop, or the context-menu key) to open a menu with **Send** and **Send and assign to @login**. The second sends `assign=1`, and the relay files the issue with the sender's token and that assignee. It never assigns with the relay's own token, so an anonymous sender or one without push access gets `403` and nothing is filed. The receipt carries `assignee` and `assigned`; `assigned` is `false` when GitHub filed the issue but dropped an assignee it can't assign in that repo. Artifact's relay sets `ORG_DEFAULTS.arfct.assignee: "artifact-agent"`, so Send and assign hands the issue to the issue agent.
 
-`privacy` is the https address of the privacy policy that covers reports, and resolves the same way, with no built-in default. When it is set, every sheet shows "Handled by Revision." with a link to it on the step with Send. Artifact's relay sets `ORG_DEFAULTS.arfct.privacy` to its own policy. Set yours on your own relay.
+`privacy` is the https address of the privacy policy that covers reports, and resolves the same way, with no built-in default. When it is set, every sheet links it on the step with Send: the web sheet as "Revision privacy policy", the Apple and Android sheets after "Handled by Revision." Artifact's relay sets `ORG_DEFAULTS.arfct.privacy` to its own policy. Set yours on your own relay.
 
 ## Inbox
 

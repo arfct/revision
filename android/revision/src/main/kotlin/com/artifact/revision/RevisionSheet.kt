@@ -770,7 +770,16 @@ internal fun RevisionConfirmScreen(model: RevisionSheetModel) {
                 )
             }
             Sender(model)
+            model.privacy?.takeIf { !model.isLocal }?.let { PolicyLine { model.openUrl(it) } }
         }
+    }
+}
+
+@Composable
+private fun PolicyLine(open: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Handled by Revision.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = open) { Text("Privacy policy", fontSize = 13.sp) }
     }
 }
 

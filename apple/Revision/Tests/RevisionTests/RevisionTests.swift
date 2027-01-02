@@ -107,6 +107,18 @@ let relayURL = URL(string: "http://127.0.0.1:5184")!
         #expect(stub.sent.first?.url?.absoluteString == "http://127.0.0.1:5184/v1/settings?product=menagerie")
     }
 
+    @Test func readsThePrivacyPolicy() async throws {
+        let stub = StubTransport([
+            .init(status: 200, body: #"{"privacy":"https://relay.example.com/privacy"}"#),
+            .init(status: 200, body: #"{"privacy":"javascript:alert(1)"}"#),
+            .init(status: 200, body: #"{"reviewMode":"pins"}"#),
+        ])
+        let relay = RevisionRelay(product: "demo", baseURL: relayURL, transport: stub)
+        #expect(try await relay.settings().privacy == URL(string: "https://relay.example.com/privacy"))
+        #expect(try await relay.settings().privacy == nil)
+        #expect(try await relay.settings().privacy == nil)
+    }
+
     @Test func readsTheDestination() async throws {
         let stub = StubTransport([
             .init(status: 200, body: #"{"reviewMode":"pins","destination":"inbox"}"#),

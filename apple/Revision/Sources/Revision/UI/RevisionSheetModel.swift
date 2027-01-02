@@ -27,6 +27,8 @@ final class RevisionSheetModel {
     var login: String?
     /// The login Send and assign assigns to, from the relay's settings.
     var assignee: String?
+    /// The relay's privacy policy; nil hides its line.
+    var privacy: URL?
     /// Whether the signed-in sender can push to the product's repo, from whoami.
     var canWrite = false
     var signIn: SignIn = .idle
@@ -116,6 +118,7 @@ final class RevisionSheetModel {
         settingsLoaded = true
         if submit == nil, options == nil { maxScreenshots = settings.maxScreenshots }
         assignee = settings.assignee
+        privacy = settings.privacy
         log.info("settings maxScreenshots=\(settings.maxScreenshots.map(String.init) ?? "-", privacy: .public)")
         if applyMode {
             mode = settings.reviewMode
@@ -153,6 +156,7 @@ final class RevisionSheetModel {
     func loadDestination() async {
         guard let options else { return }
         assignee = nil
+        privacy = nil
         canWrite = false
         guard let product = options.destination?.product, let token = tokens.token() else { return }
         let relay = options.relay.with(product: product)
@@ -160,6 +164,7 @@ final class RevisionSheetModel {
         let me = try? await relay.whoami(token: token)
         guard !Task.isCancelled, options.destination?.product == product else { return }
         assignee = settings?.assignee
+        privacy = settings?.privacy
         canWrite = me?.canWrite ?? false
         if let me, me.login != login {
             tokens.save(token: token, login: me.login)

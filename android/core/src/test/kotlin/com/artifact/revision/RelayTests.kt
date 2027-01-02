@@ -107,6 +107,19 @@ class RelayTests {
     }
 
     @Test
+    fun readsThePrivacyPolicy() = runTest {
+        val stub = StubTransport(listOf(
+            StubTransport.Reply(200, """{"privacy":"https://relay.example.com/privacy"}"""),
+            StubTransport.Reply(200, """{"privacy":"javascript:alert(1)"}"""),
+            StubTransport.Reply(200, """{"reviewMode":"pins"}"""),
+        ))
+        val relay = RevisionRelay("menagerie", RELAY_URL, stub)
+        assertEquals("https://relay.example.com/privacy", relay.settings().privacy)
+        assertEquals(null, relay.settings().privacy)
+        assertEquals(null, relay.settings().privacy)
+    }
+
+    @Test
     fun readsTheDestination() = runTest {
         val stub = StubTransport(listOf(
             StubTransport.Reply(200, """{"reviewMode":"pins","destination":"inbox"}"""),

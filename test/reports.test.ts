@@ -177,6 +177,15 @@ describe("settings", () => {
     expect(productSettings(env, { ...product, repo: "other/app" })).toEqual({ reviewMode: "pins", webReview: true, destination: "github" });
   });
 
+  it("resolves the privacy policy from the product, then the owner's defaults, and takes only https", () => {
+    const env = { ORG_DEFAULTS: { "example-owner": { privacy: "https://relay.example.com/privacy" } } } as unknown as Env;
+    const product = { id: "web", repo: "Example-Owner/app", origins: [] };
+    expect(productSettings(env, product).privacy).toBe("https://relay.example.com/privacy");
+    expect(productSettings(env, { ...product, privacy: "https://app.example.com/privacy" }).privacy).toBe("https://app.example.com/privacy");
+    expect(productSettings(env, { ...product, privacy: "javascript:alert(1)" })).not.toHaveProperty("privacy");
+    expect(productSettings(env, { ...product, repo: "other/app" })).not.toHaveProperty("privacy");
+  });
+
   it("resolves webReview from the product, then the owner's defaults, then on", () => {
     const env = { ORG_DEFAULTS: { "example-owner": { webReview: false } } } as unknown as Env;
     const product = { id: "web", repo: "Example-Owner/app", origins: [] };

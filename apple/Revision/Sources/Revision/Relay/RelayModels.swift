@@ -27,11 +27,14 @@ public struct RevisionSettings: Decodable, Equatable, Sendable {
     /// How many screenshots one report may carry. nil from a relay that takes one,
     /// which keeps only the first `image` and files every comment on it.
     public var maxScreenshots: Int?
+    /// The relay's privacy policy, linked on the step with Send. nil when the relay names none or it isn't https.
+    public var privacy: URL?
 
     public static let `default` = RevisionSettings(reviewMode: .pins, webReview: true, autoCreateIssues: nil)
 
-    public init(reviewMode: RevisionReviewMode, webReview: Bool, autoCreateIssues: Bool?, assignee: String? = nil, destination: RevisionDestination? = nil, maxScreenshots: Int? = nil) {
+    public init(reviewMode: RevisionReviewMode, webReview: Bool, autoCreateIssues: Bool?, assignee: String? = nil, destination: RevisionDestination? = nil, maxScreenshots: Int? = nil, privacy: URL? = nil) {
         self.maxScreenshots = maxScreenshots
+        self.privacy = privacy
         self.reviewMode = reviewMode
         self.webReview = webReview
         self.autoCreateIssues = autoCreateIssues
@@ -47,9 +50,10 @@ public struct RevisionSettings: Decodable, Equatable, Sendable {
         assignee = (try? c.decode(String.self, forKey: .assignee)).flatMap { $0.isEmpty ? nil : $0 }
         destination = try? c.decode(RevisionDestination.self, forKey: .destination)
         maxScreenshots = (try? c.decode(Int.self, forKey: .maxScreenshots)).flatMap { $0 >= 1 ? $0 : nil }
+        privacy = (try? c.decode(URL.self, forKey: .privacy)).flatMap { $0.scheme == "https" ? $0 : nil }
     }
 
-    enum CodingKeys: String, CodingKey { case reviewMode, webReview, autoCreateIssues, assignee, destination, maxScreenshots }
+    enum CodingKeys: String, CodingKey { case reviewMode, webReview, autoCreateIssues, assignee, destination, maxScreenshots, privacy }
 }
 
 /// What `POST /v1/reports` answers with `201`.
